@@ -124,6 +124,7 @@ Otherwise the startup will be very slow."
 (require 'init-ivy)
 (require 'init-company)
 (require 'init-yasnippet)
+(require 'init-evil)
 
 (require 'init-bookmark)
 (require 'init-calendar)
@@ -163,6 +164,8 @@ Otherwise the startup will be very slow."
 (require 'init-ruby)
 (require 'init-elixir)
 (require 'init-web)
+(require 'init-sql)
+;;(require 'init-tabnine)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;; init.el ends here

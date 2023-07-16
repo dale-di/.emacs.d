@@ -33,6 +33,7 @@
 (require 'init-const)
 (require 'init-custom)
 (require 'init-funcs)
+(require 'jupyter)
 
 (use-package org
   :ensure nil
@@ -222,6 +223,7 @@ prepended to the element after the #+HEADER: tag."
       (sass       . t)
       (C          . t)
       (java       . t)
+      (jupyter    . t)
       (plantuml   . t))
     "Alist of org ob languages.")
 

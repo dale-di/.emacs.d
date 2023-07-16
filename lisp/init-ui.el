@@ -86,7 +86,7 @@
         (doom-themes-visual-bell-config)
 
         ;; WORKAROUND: Visual bell on 29
-        ;; @see https://github.com/doomemacs/themes/issues/733
+        ;; @see https://github.com/doomemacs/themes/issues/732
         (with-no-warnings
           (defun my-doom-themes-visual-bell-fn ()
             "Blink the mode-line red briefly. Set `ring-bell-function' to this to use it."

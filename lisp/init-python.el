@@ -47,9 +47,34 @@
              (string= python-shell-interpreter "python"))
     (setq python-shell-interpreter "python3"))
 
+  ;;   (setq flymake-python-syntax-checker "flake8")
+  ;;   (setq flymake-python-executable "flake8")
+  ;; (setq lsp-pylsp-plugins-pycodestyle-enabled nil)
+  ;; (setq lsp-pylsp-plugins-pyflakes-enabled nil)
+  ;; (setq lsp-pylsp-plugins-autopep8-enabled nil)
+  ;; (setq lsp-pylsp-plugins-black-enabled nil)
+  ;; (setq lsp-pylsp-plugins-pylint-enabled nil)
+  ;; (setq lsp-pylsp-plugins-mccabe-enabled nil)
+  ;; (setq lsp-pyright-diagnostic-mode nil)
+  ;; (setq lsp-pyright-typechecking-mode nil)
+  ;; (setq lsp-pylsp-plugins-pydocstyle-enabled nil)
+  ;; (setq lsp-pylsp-plugins-jedi-completion-enabled nil)
+  ;; (setq lsp-pylsp-plugins-jedi-symbols-enabled nil)
+  ;; (setq lsp-pylsp-plugins-jedi-references-enabled nil)
+  ;; (setq lsp-pylsp-plugins-jedi-hover-enabled nil)
+  ;; (setq lsp-pylsp-plugins-jedi-definition-enabled nil)
+  ;;   (setq lsp-pylsp-plugins-flake8-enabled t)
+  ;; 加载 python-docstring
+  ;; (require 'python-docstring)
+
+  ;; 配置快捷键绑定
+  ;;(add-hook 'python-mode-hook
+  ;;        (lambda ()
+  ;;          (local-set-key (kbd "C-c d") 'python-docstring-insert-docstring)))
+
   ;; Env vars
-  (with-eval-after-load 'exec-path-from-shell
-    (exec-path-from-shell-copy-env "PYTHONPATH"))
+  ;; (with-eval-after-load 'exec-path-from-shell
+  ;;   (exec-path-from-shell-copy-env "PYTHONPATH"))
 
   ;; Live Coding in Python
   (use-package live-py-mode))

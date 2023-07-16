@@ -69,8 +69,8 @@
              (message "Failed to install %s: %d" pkg status)))))))
   :config
   ;; Env vars
-  (with-eval-after-load 'exec-path-from-shell
-    (exec-path-from-shell-copy-envs '("GOPATH" "GO111MODULE" "GOPROXY")))
+  ;; (with-eval-after-load 'exec-path-from-shell
+  ;;   (exec-path-from-shell-copy-envs '("GOPATH" "GO111MODULE" "GOPROXY")))
 
   ;; Try to install go tools if `gopls' is not found
   (unless (executable-find "gopls")
