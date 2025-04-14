@@ -1,0 +1,41 @@
+# 自定义类型装饰器，在 PostgreSQL 中使用 jsonb
+from sqlalchemy import JSON, TypeDecorator
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.ext.compiler import compiles
+from enum import Enum
+
+
+class MerchantType(Enum):
+    """
+    商家类型枚举类
+    """
+    餐饮 = "餐饮"
+
+class
+
+class UserType(Enum):
+    """
+    用户类型枚举类
+    """
+    普通用户 = "普通用户"
+    商家 = "商家"
+    管理员 = "管理员"
+
+
+class OptimizeJSON(TypeDecorator):
+    cache_ok = True
+
+    def load_dialect_impl(self, dialect):
+        if dialect.name == 'postgresql':
+            return dialect.type_descriptor(JSONB())
+        return dialect.type_descriptor(JSON())
+
+
+# 自定义 JSON 类型，使其在 PostgreSQL 中编译为 jsonb
+class OptimizeJSON1(JSON):
+    pass
+
+
+@compiles(OptimizeJSON1, 'postgresql')
+def compile_jsonb(type_, compiler, **kw):
+    return "jsonb"

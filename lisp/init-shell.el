@@ -1,6 +1,6 @@
 ;; init-shell.el --- Initialize shell configurations.	-*- lexical-binding: t -*-
 
-;; Copyright (C) 2006-2023 Vincent Zhang
+;; Copyright (C) 2006-2025 Vincent Zhang
 
 ;; Author: Vincent Zhang <seagle0128@gmail.com>
 ;; URL: https://github.com/seagle0128/.emacs.d
@@ -29,9 +29,6 @@
 ;;
 
 ;;; Code:
-
-(require 'init-const)
-(require 'init-funcs)
 
 (use-package shell
   :ensure nil
@@ -110,15 +107,13 @@
 ;; @see https://github.com/akermu/emacs-libvterm#installation
 (when (and module-file-suffix           ; dynamic module
            (executable-find "cmake")
-           (executable-find "libtool")  ; libtool-bin
-           (executable-find "make"))
+           (executable-find "libtool")) ; libtool-bin
   (use-package vterm
     :bind (:map vterm-mode-map
            ([f9] . (lambda ()
                      (interactive)
                      (and (fboundp 'shell-pop-toggle)
-                          (shell-pop-toggle)))))
-    :init (setq vterm-always-compile-module t))
+                          (shell-pop-toggle))))))
 
   (use-package multi-vterm
     :bind ("C-<f9>" . multi-vterm)
@@ -137,20 +132,6 @@
           (pop-to-buffer vterm-buffer)))
       (advice-add #'multi-vterm :override #'my-multi-vterm))))
 
-;; Powershell
-(use-package powershell
-  :init
-  (defun powershell (&optional buffer)
-    "Launches a powershell in buffer *powershell* and switches to it."
-    (interactive)
-    (let ((buffer (or buffer "*powershell*"))
-          (program (if (executable-find "pwsh") "pwsh"
-                     "powershell")))
-      (make-comint-in-buffer "Powershell" buffer program nil "-NoProfile")
-      (with-current-buffer buffer
-        (setq-local mode-line-format nil))
-      (pop-to-buffer buffer))))
-
 ;; Shell Pop: leverage `popper'
 (with-no-warnings
   (defvar shell-pop--frame nil)
@@ -159,8 +140,6 @@
   (defun shell-pop--shell (&optional arg)
     "Run shell and return the buffer."
     (cond ((fboundp 'vterm) (vterm arg))
-          ((or (executable-find "pwsh") (executable-find "powershell"))
-           (powershell arg))
           (sys/win32p (eshell arg))
           (t (shell))))
 
@@ -222,7 +201,7 @@
                    :min-width width
                    :min-height height
                    :internal-border-width 3
-                   :internal-border-color (face-background 'posframe-border nil t)
+                   :internal-border-color (face-background 'region nil t)
                    :background-color (face-background 'tooltip nil t)
                    :override-parameters '((cursor-type . t))
                    :respect-mode-line t

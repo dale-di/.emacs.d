@@ -1,0 +1,44 @@
+from sqlalchemy import Column, Integer, String, ForeignKey, ENUM
+from sqlalchemy.orm import relationship
+from app.db.session import BaseModel
+from app.db.type import OptimizeJSON, RoleDataType
+
+
+class Role(BaseModel):
+    __tablename__ = "roles"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(60), unique=True, index=True, nullable=False)
+    details = Column(OptimizeJSON, nullable=False)
+    data_permissions = relationship("RoleDataPermission", back_populates="roles")
+
+
+class RoleDataPermission(BaseModel):
+    __tablename__ = "role_data_permissions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    role_id = Column(Integer, ForeignKey("roles.id"), nullable=False)
+    data_type = Column(ENUM(RoleDataType), nullable=False)
+    rule = relationship("Role", back_populates="role_data_permissions")
+
+
+# 用户-角色关联
+class UserRole(BaseModel):
+    """用户-角色关联表"""
+
+    __tablename__ = "user_roles"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True)
+    role_id = Column(Integer, ForeignKey("roles.id"))
+
+
+class UserMerchantStore(BaseModel):
+    """用户-商家门店关联表"""
+
+    __tablename__ = "user_merchant_stores"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True)
+    merchant_id = Column(Integer, ForeignKey("merchants.id"), nullable=False)  # 商家ID
+    store_id = Column(
+        Integer, ForeignKey("merchant-stores.id"), nullable=False
+    )  # 商家门店ID

@@ -1,0 +1,57 @@
+from pydantic import BaseModel, Field, validator
+from typing import Dict, List, Literal
+from datetime import date
+from app.db.type import MerchantStoreType, HttpMethod
+
+
+class RoleDetailBase(BaseModel):
+    method: HttpMethod
+    url: str = Field(
+        pattern=r"^/\S*$",
+        max_length=255,
+        description="URL必须以斜杠开头，且只能包含非空格字符。",
+    )
+
+
+class UrlMethods(BaseModel):
+    __root__: Dict[str, List[Literal["GET", "POST"]]]
+
+    @validator("__root__", each_item=False)
+    def validate_urls(cls, value):
+        for url in value.keys():
+            parsed_url = urlparse(url)
+            if not all([parsed_url.scheme, parsed_url.netloc]):
+                raise ValueError(f"无效的 URL: {url}")
+        return value
+
+    @validator("__root__", each_item=True)
+    def validate_methods(cls, value):
+        for method in value:
+            if method not in ["GET", "POST"]:
+                raise ValueError(f"不支持的 HTTP 方法: {method}")
+        return value
+
+
+class RoleBase(BaseModel):
+    name: str = Field(
+        max_length=60,  # 最大长度
+    )
+    details: list[RoleDetailBase]
+
+
+class RoleOut(RoleBase):
+    id: int
+
+
+class RoleDataBase(BaseModel):
+    data_type: MerchantStoreType
+    role_id: int
+
+
+class RoleDataOut(RoleDataBase):
+    id: int
+
+
+class UserRoleBase(BaseModel):
+    user_id: int
+    role_id: int

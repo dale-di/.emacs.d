@@ -1,0 +1,54 @@
+from fastapi import FastAPI
+from app.api.v1.endpoints import users, auth, health, sku
+from fastapi.middleware.cors import CORSMiddleware
+import uvicorn
+from app.middlewares.security import SecurityHeadersMiddleware, VerifyTokenMiddleware
+from app.db.session import init_db
+import logging
+from app.core.config import settings
+
+
+# 配置日志
+format = "%(asctime)s %(levelname)s %(message)s"
+if settings.DEBUG:
+    format = "%(asctime)s [%(filename)s %(funcName)s %(lineno)d] %(levelname)s %(message)s"
+logging.basicConfig(
+    filename=settings.LOG_FILE,
+    format=format,
+    level=logging.INFO
+
+)
+
+logger = logging.getLogger(settings.PROJECT_NAME)
+
+# 初始化数据库
+db = init_db()
+
+# 创建 FastAPI 应用
+app = FastAPI(title=settings.PROJECT_NAME, version="1.0.0")
+
+# 中间件
+# 请求进来时, 越先注册的中间件,越后执行. 响应出去时, 越先注册的中间件,越先执行.
+# 中间件接受到请求后, 可以执行后面的中间件和路径方法(), 也可以直接返回响应.
+# 直接返回响应则后面的方法都不再执行.
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(VerifyTokenMiddleware)
+
+# 配置 CORS
+app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+# 注册路由
+app.include_router(users.router, prefix="/users", tags=["users"])
+app.include_router(auth.router, prefix="/auth", tags=["auth"])
+app.include_router(health.router, prefix="/health", tags=["health"])
+app.include_router(sku.router, prefix="/sku", tags=["sku"])
+# uvicorn app.main:app --reload
+
+if __name__ == "__main__":
+    uvicorn.run("main:app", reload=True)  # 本质上还是 Uvicorn

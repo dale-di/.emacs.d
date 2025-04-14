@@ -1,0 +1,19 @@
+from sqlalchemy import Column, Integer, String, ENUM
+from sqlalchemy.orm import relationship
+from app.db.session import BaseModel
+from app.db.type import MerchantType
+
+
+class Merchant(BaseModel):
+    """
+    商家信息的表结构
+
+    Attributes:
+    """
+
+    __tablename__ = "merchants"
+
+    id = Column(Integer, primary_key=True, index=True)
+    merchant_name = Column(String(60), unique=True, index=True, nullable=False)
+    merchant_type = Column(ENUM(MerchantType), nullable=False)
+    stores = relationship("MerchantStore", back_populates="merchants")
