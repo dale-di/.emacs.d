@@ -520,6 +520,14 @@ Return the fastest package archive."
         (centaur-load-random-theme)
       (centaur--load-theme theme))))
 
+;; dale
+(defun my/apply-theme (appearance)
+  "根据 macOS 系统外观 APPEARANCE 加载对应主题。"
+  (mapc #'disable-theme custom-enabled-themes)
+  (pcase appearance
+    ('light (load-theme 'tango-light t))
+    ('dark  (load-theme 'tango-dark  t))))
+
 (defun centaur-load-theme (theme &optional no-save)
   "Load color THEME. Save to option `custom-file' if NO-SAVE is nil."
   (interactive
@@ -549,21 +557,11 @@ Return the fastest package archive."
        :custom (circadian-themes centaur-auto-themes)
        :init (circadian-setup)))
     ('system
-     ;; System-appearance themes
-     (use-package auto-dark
-       :ensure t
-       :diminish
-       :commands auto-dark-mode
-       :init
-       (setq auto-dark-themes `((,(alist-get 'dark centaur-system-themes))
-                                (,(alist-get 'light centaur-system-themes))))
-       (when (and sys/macp (not (display-graphic-p)))
-         (setq auto-dark-detection-method 'osascript))
-       (auto-dark-mode 1)))
-    ('random
-     (centaur-load-random-theme))
-    (_
-     (centaur--load-theme theme)))
+     ;; dale 
+     ;; Emacs Plus 和 Emacs Mac 在 macOS Mojave（10.14）及以上版本编译时，会自动添加一个钩子变量 ns-system-appearance-change-functions，在系统外观切换（浅↔深）时或emacs启动时触发
+     ;; 通过变量 ns-system-appearance 来读取当前外观状态（'light 或 'dark）
+     (add-hook 'ns-system-appearance-change-functions #'my/apply-theme)
+     ))
 
   ;; Set option
   (centaur-set-variable 'centaur-theme theme no-save))
