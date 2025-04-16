@@ -105,8 +105,8 @@ Otherwise the startup will be very slow."
 (require 'init-funcs)
 
 ;; dale
-(when-let ((eglot-dir (car (file-expand-wildcards "~/.emacs.d/elpa/eglot-*"))))
-  (add-to-list 'load-path eglot-dir))
+;;(when-let ((eglot-dir (car (file-expand-wildcards "~/.emacs.d/elpa/eglot-*"))))
+;;  (add-to-list 'load-path eglot-dir))
 ;; Packages
 ;; Without this comment Emacs25 adds (package-initialize) here
 (require 'init-package)
