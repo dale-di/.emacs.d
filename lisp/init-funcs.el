@@ -523,10 +523,11 @@ Return the fastest package archive."
 ;; dale
 (defun my/apply-theme (appearance)
   "根据 macOS 系统外观 APPEARANCE 加载对应主题。"
+  (message "系统主题")
   (mapc #'disable-theme custom-enabled-themes)
   (pcase appearance
-    ('light (load-theme 'tango-light t))
-    ('dark  (load-theme 'tango-dark  t))))
+    ('light (load-theme 'doom-one-light t))
+    ('dark  (load-theme 'doom-one  t))))
 
 (defun centaur-load-theme (theme &optional no-save)
   "Load color THEME. Save to option `custom-file' if NO-SAVE is nil."

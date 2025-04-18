@@ -52,7 +52,7 @@ devdocs-browser/
 devdocs/
 eclipse.jdt.ls/
 eln-cache/
-elpa*/
+elpa/
 emojis/
 eshell/
 flycheck_*.el*
@@ -72,7 +72,6 @@ rime/
 rust-playground/
 server/
 session*
-site-lisp/
 snippets/
 templates/
 thumbs/
@@ -85,3 +84,4 @@ url/
 var/
 workspace/
 projectile-bookmarks.eld
+backups/
