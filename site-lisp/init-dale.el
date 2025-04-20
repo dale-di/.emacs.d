@@ -124,11 +124,11 @@
   ;; 指定 Black 作为 python-mode 的格式化工具
   ;;(set-formatter! 'black '("black" "-q" "-") :modes '(python-mode))
   (setf (alist-get 'black apheleia-formatters)
-      '("black" "-q" "-"))
+    '("black" "-q" "-"))
   (setf (alist-get 'python-mode apheleia-mode-alist)
-      '(black))
+    '(black))
   (setf (alist-get 'python-ts-mode apheleia-mode-alist)
-      '(black))
+    '(black))
   (apheleia-global-mode +1))
 
 ;; -------------------------------
@@ -238,10 +238,31 @@
 ;; ---------------------------------
 ;; 定义两个函数用于切换到下一个或上一个 buffer
 ;; ---------------------------------
+(defgroup my-buffer-utils nil
+  "按正则过滤 buffer 的自定义设置。"
+  :group 'convenience)
+
+(defcustom my/excluded-buffer-name-regexps
+  '("^\\*.*\\*$" "^magit.*" "\\.log$")
+  "一个正则列表，匹配到的 buffer-name 将被 `f-normal-buffer` 排除掉。"
+  :type '(repeat regexp)
+  :group 'my-buffer-utils)
+
+(require 'seq)  ;; 确保 seq-some 可用
+
 (defun f-normal-buffer ()
-  "过滤正常buffer（去除只读buffer）."
-  (or (not buffer-read-only)
-    (buffer-file-name)))
+  "过滤“正常” buffer：既非只读、又有文件关联、且名称不匹配 `my/excluded-buffer-name-regexps` 中任意正则。"
+  (and
+    ;; 不是只读
+    (not buffer-read-only)
+    ;; 关联了文件
+    (buffer-file-name)
+    ;; 名称不在排除列表内
+    (not
+      (seq-some
+        (lambda (re)
+          (string-match-p re (buffer-name)))   ; 检测名字符串是否匹配正则 :contentReference[oaicite:0]{index=0}
+        my/excluded-buffer-name-regexps))))    ; seq-some 返回第一个非 nil 值，否则 nil :conte
 (defun c-switch-to-next-buffer ()
   "下一个buffer."
   (interactive)
@@ -293,7 +314,7 @@
 ;; ---------------------------------
 (auto-save-visited-mode 1) ; 开启自动保存模式
 (setq auto-save-visited-file-name-transforms
-      `((".*" ,(expand-file-name "~/.emacs.d/auto-saves/") t)))
+  `((".*" ,(expand-file-name "~/.emacs.d/auto-saves/") t)))
 (setq auto-save-visited-interval 5) ; 每5秒自动保存一次
 
 
@@ -318,7 +339,7 @@
   "自定义 Eglot 的 Eldoc 仅展示 hover 信息。"
   (let ((eldoc-documentation-strategy #'eldoc-documentation-compose-eagerly))
     (setq-local eldoc-documentation-functions
-                (list #'eglot-hover-eldoc-function))))
+      (list #'eglot-hover-eldoc-function))))
 
 (add-hook 'eglot-managed-mode-hook #'my/eglot-eldoc-strategy)
 
@@ -351,7 +372,7 @@
   (setq copilot-company-mode-completion-at-point-functions (list #'copilot-complete))
   (add-to-list 'company-backends 'copilot-company-mode))
 
-; 登录 Copilot
+                                        ; 登录 Copilot
 (add-hook 'prog-mode-hook 'copilot-mode)
 (add-hook 'magit-mode-hook (lambda () (copilot-mode -1)))
 
