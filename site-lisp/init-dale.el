@@ -382,8 +382,9 @@
     (list (lambda ()
             ;; syntax-ppss 第 3 位表示是否在字符串中
             (or (nth 3 (syntax-ppss))
-              ;; 或者光标后 0-1 个字符是 " 或 )
-              (looking-at-p "\\([])\"']"))))))
+              (memq (char-after)            ; 获取光标后第一个字符
+                '(?\" ?\' ?\))) )))))   ; 是否为 " 或 ' 或 )
+
 
 (provide 'init-dale)
 ;;; init-dale.el ends here
