@@ -2,12 +2,33 @@
 ;;; Commentary:
 ;;; Code:
 
+(setq current-locale-environment 'zh_CN.UTF-8)
 ;; -------------------------------
 ;; 配置lisp语言的缩进
 ;; -------------------------------
 (add-hook 'emacs-lisp-mode-hook
   (lambda ()
     (setq-local lisp-indent-offset 2)))
+
+(defun my/python-args-with-types ()
+  "从当前 def 函数中提取参数名、类型、默认值。"
+  (save-excursion
+    (python-nav-beginning-of-defun)
+    (when (re-search-forward
+           "def[[:space:]]+\\w+\\s-*(\\(.*?\\))\\s-*->\\s-*\\([^:]+\\)?:"
+           (line-end-position 5) t)
+      (let* ((args-str (match-string 1))
+             (return-type (string-trim (or (match-string 2) "Any")))
+             (args (split-string args-str "," t "[[:space:]\n]+")))
+        (mapcar
+         (lambda (arg)
+           (if (string-match "\\([a-zA-Z_][a-zA-Z0-9_]*\\)\\s-*:\\s-*\\([^= ]+\\)\\s-*=?\\s-*\\(.*\\)?" arg)
+               (list (match-string 1 arg)
+                     (match-string 2 arg)
+                     (or (match-string 3 arg) ""))
+             (list arg "Any" "")))
+         args)))))
+
 
 ;; -------------------------------
 ;; 配置 SQL 模式的缩进
@@ -239,12 +260,12 @@
 ;; 定义两个函数用于切换到下一个或上一个 buffer
 ;; ---------------------------------
 (defgroup my-buffer-utils nil
-  "按正则过滤 buffer 的自定义设置。"
+  "按正则过滤 buffer 的自定义设置."
   :group 'convenience)
 
 (defcustom my/excluded-buffer-name-regexps
   '("^\\*.*\\*$" "^magit.*" "\\.log$")
-  "一个正则列表，匹配到的 buffer-name 将被 `f-normal-buffer` 排除掉。"
+  "一个正则列表，匹配到的 buffer-name 将被 `f-normal-buffer` 排除掉."
   :type '(repeat regexp)
   :group 'my-buffer-utils)
 
@@ -306,7 +327,8 @@
       (add-to-list 'yas-snippet-dirs snippet-dir)
       (yas-load-directory snippet-dir))))
 
-(my-python-yasnippets)
+;;(my-python-yasnippets)
+
 ;;
 
 ;; ---------------------------------
@@ -336,7 +358,7 @@
 ;;hover 用于鼠标/光标悬停时显示文档说明（比如函数签名、类型等）。
 ;;signature 用于在调用函数时显示参数说明（也就是你说的括号内提示）。
 (defun my/eglot-eldoc-strategy ()
-  "自定义 Eglot 的 Eldoc 仅展示 hover 信息。"
+  "自定义 Eglot 的 Eldoc 仅展示 hover 信息."
   (let ((eldoc-documentation-strategy #'eldoc-documentation-compose-eagerly))
     (setq-local eldoc-documentation-functions
       (list #'eglot-hover-eldoc-function))))
@@ -372,18 +394,33 @@
   (setq copilot-company-mode-completion-at-point-functions (list #'copilot-complete))
   (add-to-list 'company-backends 'copilot-company-mode))
 
-                                        ; 登录 Copilot
+;; 登录 Copilot
 (add-hook 'prog-mode-hook 'copilot-mode)
 (add-hook 'magit-mode-hook (lambda () (copilot-mode -1)))
 
+(defun my/python-indent-after-completion ()
+  (when (eq major-mode 'python-mode)
+    (indent-according-to-mode)))
+
+(add-hook 'company-completion-finished-hook #'my/python-indent-after-completion)
+
 (with-eval-after-load 'copilot
+  ;; 设置 Copilot 自动缩进
+  (advice-add #'copilot-accept-completion :after #'my/python-indent-after-completion)
   ;; 如果 point 在字符串或括号内，就不显示 inline 补全
   (setq copilot-disable-predicates
-    (list (lambda ()
-            ;; syntax-ppss 第 3 位表示是否在字符串中
-            (or (nth 3 (syntax-ppss))
-              (memq (char-after)            ; 获取光标后第一个字符
-                '(?\" ?\' ?\))) )))))   ; 是否为 " 或 ' 或 )
+    (list
+         ;; 检查是否在字符串或括号内
+         (lambda ()
+           ;; syntax-ppss 第 3 位表示是否在字符串中
+           (or (nth 3 (syntax-ppss))
+               (memq (char-after)            ; 获取光标后第一个字符
+                     '(?\" ?\' ?\))) ))
+         ;; 检查行尾是否有冒号
+         (lambda ()
+           (save-excursion
+             (end-of-line)
+             (eq (char-before) ?:))))))
 
 
 (provide 'init-dale)
