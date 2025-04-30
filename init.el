@@ -162,6 +162,7 @@ Otherwise the startup will be very slow."
 (require 'init-evil)
 (require 'init-conda)
 (require 'init-css)
+(require 'init-ssh-deploy)
 (require 'init-dale)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
