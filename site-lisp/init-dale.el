@@ -45,6 +45,14 @@
       '((sql-mode . ("sqls"))))
     ))
 ;;
+;; (add-hook 'dockerfile-ts-mode-hook
+;;   (lambda ()
+;;     (setq tab-width 4)
+;;     (setq copilot-indentation-offset 4)
+;;     (setq copilot-iindent-offset-warning-disable t)
+;;     (eglot-mode -1)
+;;     (copilot-mode -1)
+;; (evil-normal-state)))
 
 (with-eval-after-load 'eglot
   ;; 为 JavaScript 和 TypeScript 配置语言服务器
@@ -55,6 +63,11 @@
   ;; 为 Vue 配置语言服务器
   (add-to-list 'eglot-server-programs
     '(vue-mode . ("volar-server" "--stdio")))
+  ;; 剔除对dockerfile的支持
+  (setq eglot-server-programs
+    (cl-remove-if (lambda (entry)
+                    (memq (car entry) '(dockerfile-mode dockerfile-ts-mode)))
+      eglot-server-programs))
   )
 ;; 自动为支持的模式启用 eglot
 (add-hook 'js-mode-hook 'eglot-ensure)
@@ -415,7 +428,7 @@
            ;; syntax-ppss 第 3 位表示是否在字符串中
            (or (nth 3 (syntax-ppss))
                (memq (char-after)            ; 获取光标后第一个字符
-                     '(?\" ?\' ?\))) ))
+                     '(?\" ?\' ?\) ?\})) ))
          ;; 检查行尾是否有冒号
          (lambda ()
            (save-excursion
