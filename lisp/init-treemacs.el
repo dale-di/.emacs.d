@@ -33,10 +33,10 @@
 
 (defun my-treemacs-ignore-specific-directories (file _)
   "Return t if FILE is in a directory to be ignored by Treemacs."
-  (let ((specific-dirs '("node_modules" ".git" "venv" "__pycache__")))
+  (let ((specific-dirs '("node_modules" ".git" "venv" "__pycache__" ".idea")))
     (seq-some (lambda (dir)
                 (string-match-p (concat "/" dir "/\\|/" dir "$") (file-truename file)))
-              specific-dirs)))
+      specific-dirs)))
 
 (eval-when-compile
   (require 'init-custom))

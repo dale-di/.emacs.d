@@ -10,7 +10,7 @@
           ;(find-file . ssh-deploy-find-file)
           )
   :config
-  (ssh-deploy-line-mode) ;; If you want mode-line feature
+  ;;(ssh-deploy-line-mode) ;; If you want mode-line feature
   (ssh-deploy-add-menu) ;; If you want menu-bar feature
   (ssh-deploy-hydra "C-c C-y") ;; If you want the hydra feature
   (setq ssh-deploy-debug 1)
@@ -19,5 +19,9 @@
   (setq ssh-deploy-async 1)
   (setq ssh-deploy-force-on-explicit-save 1)
   )
+(with-eval-after-load 'tramp-sh
+  ;; 指定远程使用 /bin/bash，并用 -c 执行命令
+  (setq tramp-remote-shell "/bin/bash"
+        tramp-remote-shell-args '("-l" "-c")))
 (provide 'init-ssh-deploy)
 ;;; init-ssh-deploy.el ends here

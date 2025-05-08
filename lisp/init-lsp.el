@@ -39,7 +39,7 @@
    (use-package eglot
                 :ensure t
      :hook ((prog-mode . (lambda ()
-                           (unless (derived-mode-p 'emacs-lisp-mode 'lisp-mode 'makefile-mode 'snippet-mode)
+                           (unless (derived-mode-p 'emacs-lisp-mode 'lisp-mode 'makefile-mode 'snippet-mode 'sql-mode)
                              (eglot-ensure))))
             ((markdown-mode yaml-mode yaml-ts-mode) . eglot-ensure))
      :init
@@ -47,6 +47,7 @@
      (setq eglot-autoshutdown t
            eglot-events-buffer-size 0
            eglot-send-changes-idle-time 0.5)
+    
      :config
      (define-key eglot-mode-map (kbd "C-s-r") 'eglot-rename)
      )

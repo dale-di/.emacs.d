@@ -10,40 +10,42 @@
   (lambda ()
     (setq-local lisp-indent-offset 2)))
 
+;;snippets模板所需的函数。用于解析def函数中的参数名，类型，默认值
 (defun my/python-args-with-types ()
   "从当前 def 函数中提取参数名、类型、默认值。"
   (save-excursion
     (python-nav-beginning-of-defun)
     (when (re-search-forward
-           "def[[:space:]]+\\w+\\s-*(\\(.*?\\))\\s-*->\\s-*\\([^:]+\\)?:"
-           (line-end-position 5) t)
+            "def[[:space:]]+\\w+\\s-*(\\(.*?\\))\\s-*->\\s-*\\([^:]+\\)?:"
+            (line-end-position 5) t)
       (let* ((args-str (match-string 1))
-             (return-type (string-trim (or (match-string 2) "Any")))
-             (args (split-string args-str "," t "[[:space:]\n]+")))
+              (return-type (string-trim (or (match-string 2) "Any")))
+              (args (split-string args-str "," t "[[:space:]\n]+")))
         (mapcar
-         (lambda (arg)
-           (if (string-match "\\([a-zA-Z_][a-zA-Z0-9_]*\\)\\s-*:\\s-*\\([^= ]+\\)\\s-*=?\\s-*\\(.*\\)?" arg)
-               (list (match-string 1 arg)
-                     (match-string 2 arg)
-                     (or (match-string 3 arg) ""))
-             (list arg "Any" "")))
-         args)))))
+          (lambda (arg)
+            (if (string-match "\\([a-zA-Z_][a-zA-Z0-9_]*\\)\\s-*:\\s-*\\([^= ]+\\)\\s-*=?\\s-*\\(.*\\)?" arg)
+              (list (match-string 1 arg)
+                (match-string 2 arg)
+                (or (match-string 3 arg) ""))
+              (list arg "Any" "")))
+          args)))))
 
 
 ;; -------------------------------
 ;; 配置 SQL 模式的缩进
 ;; -------------------------------
-(add-hook 'sql-mode-hook
-  (lambda ()
-    (setq tab-width 4)        ; 制表符宽度
-    (setq sql-indent-offset 4) ; 原生 SQL 缩进
-    (setq copilot-indentation-offset 4) ; Copilot 专用缩进
-    (setq copilot-indent-offset-warning-disable t) ;copilot不支持sql，这里屏蔽缩进的告警信息
-    (eglot-ensure)
-    (evil-normal-state)
-    (add-to-list eglot-server-programs
-      '((sql-mode . ("sqls"))))
-    ))
+;; (add-hook 'sql-mode-hook
+;; (lambda ()
+;; (setq tab-width 4)        ; 制表符宽度
+;; (setq sql-indent-offset 4) ; 原生 SQL 缩进
+;; (setq copilot-indentation-offset 4) ; Copilot 专用缩进
+;; (setq copilot-indent-offset-warning-disable t) ;copilot不支持sql，这里屏蔽缩进的告警信息
+;; (eglot-ensure)
+;; (evil-normal-state)
+;; (add-to-list eglot-server-programs
+;; '((sql-mode . ("sqls"))))
+;; ))
+
 ;;
 ;; (add-hook 'dockerfile-ts-mode-hook
 ;;   (lambda ()
@@ -63,16 +65,12 @@
   ;; 为 Vue 配置语言服务器
   (add-to-list 'eglot-server-programs
     '(vue-mode . ("volar-server" "--stdio")))
-  ;; 剔除对dockerfile的支持
-  (setq eglot-server-programs
-    (cl-remove-if (lambda (entry)
-                    (memq (car entry) '(dockerfile-mode dockerfile-ts-mode)))
-      eglot-server-programs))
   )
 ;; 自动为支持的模式启用 eglot
-(add-hook 'js-mode-hook 'eglot-ensure)
+(add-hook 'js-ts-mode-hook 'eglot-ensure)
 (add-hook 'js-jsx-mode-hook 'eglot-ensure)
-(add-hook 'ts-mode-hook 'eglot-ensure)
+(add-hook 'tsx-ts-mode-hook 'eglot-ensure)
+(add-hook 'typescript-ts-mode-hook 'eglot-ensure)
 (add-hook 'typescript-tsx-mode-hook 'eglot-ensure)
 (add-hook 'vue-mode-hook 'eglot-ensure)
 
@@ -255,7 +253,7 @@
 
 ;; 加载 SSH agent 环境变量
 (defun load-ssh-agent-env ()
-  (let ((ssh-env-file "/Users/dale/.ssh/environment-狄永振的Mac mini"))
+  (let ((ssh-env-file "/Users/dale/.ssh/environment-dale-Mac-mini"))
     (when (file-exists-p ssh-env-file) (load-env-file ssh-env-file))
     )
   )
@@ -384,9 +382,26 @@
 (evil-mode 1)
 
 (global-set-key (kbd "C-u") 'evil-scroll-up)
-(global-set-key (kbd "s-/") 'comment-region-or-line)
 (global-set-key (kbd "C-! n") 'flymake-goto-next-error)
 (setq enable-local-variables :safe)  ;文件局部变量的处理模式设置为: 仅加载安全变量
+
+;;-------------------------------
+;;在注释当前行（或选中区域）后，自动将光标下移到下一行。
+;;-------------------------------
+(defun comment-region-or-line-and-move-down ()
+  "注释当前行或选区，并将光标移至下一行."
+  (interactive)
+  (let ((start (if (use-region-p)
+                 (region-beginning)
+                 (line-beginning-position)))
+         (end (if (use-region-p)
+                (region-end)
+                (line-end-position))))
+    (comment-or-uncomment-region start end)
+    (forward-line 1)
+    (move-beginning-of-line nil)))
+;; (global-set-key (kbd "s-/") 'comment-region-or-line)
+(global-set-key (kbd "s-/") 'comment-region-or-line-and-move-down)
 
 ;; -------------------------------
 ;; 配置Copilot作为自动补全工具
@@ -401,11 +416,11 @@
           ("<tab>" . 'copilot-accept-completion)
           ("C-TAB" . 'copilot-accept-completion-by-word))
   )
-(with-eval-after-load 'company
-  ;; 将 copilot 作为 company-mode 的补全源
-  (defvar-local copilot-company-mode-completion-at-point-functions nil)
-  (setq copilot-company-mode-completion-at-point-functions (list #'copilot-complete))
-  (add-to-list 'company-backends 'copilot-company-mode))
+;;(with-eval-after-load 'company
+;; 将 copilot 作为 company-mode 的补全源
+;;(defvar-local copilot-company-mode-completion-at-point-functions nil)
+;;(setq copilot-company-mode-completion-at-point-functions (list #'copilot-complete))
+;;(add-to-list 'company-backends 'copilot-company-mode))
 
 ;; 登录 Copilot
 (add-hook 'prog-mode-hook 'copilot-mode)
@@ -416,25 +431,27 @@
     (indent-according-to-mode)))
 
 (add-hook 'company-completion-finished-hook #'my/python-indent-after-completion)
+;;(add-hook 'python-ts-mode-hook (lambda () (electric-pair-mode -1)))
 
 (with-eval-after-load 'copilot
   ;; 设置 Copilot 自动缩进
   (advice-add #'copilot-accept-completion :after #'my/python-indent-after-completion)
   ;; 如果 point 在字符串或括号内，就不显示 inline 补全
-  (setq copilot-disable-predicates
-    (list
-         ;; 检查是否在字符串或括号内
-         (lambda ()
-           ;; syntax-ppss 第 3 位表示是否在字符串中
-           (or (nth 3 (syntax-ppss))
-               (memq (char-after)            ; 获取光标后第一个字符
-                     '(?\" ?\' ?\) ?\})) ))
-         ;; 检查行尾是否有冒号
-         (lambda ()
-           (save-excursion
-             (end-of-line)
-             (eq (char-before) ?:))))))
+  ;; (setq copilot-disable-predicates
+  ;;   (list
+  ;;     ;; 检查是否在字符串或括号内
+  ;;     (lambda ()
+  ;;       ;; syntax-ppss 第 3 位表示是否在字符串中
+  ;;       (or (nth 3 (syntax-ppss))
+  ;;         (memq (char-after)            ; 获取光标后第一个字符
+  ;;           '(?\" ?\' ?\) ?\})) ))
+  ;;     ;; 检查行尾是否有冒号
+  ;;     (lambda ()
+  ;;       (save-excursion
+  ;;         (end-of-line)
+  ;;         (eq (char-before) ?:)))))
+  )
 
 
-(provide 'init-dale)
+  (provide 'init-dale)
 ;;; init-dale.el ends here
