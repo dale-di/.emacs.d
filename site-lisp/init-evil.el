@@ -1,4 +1,8 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-evil.el --- 配置 -*- coding: utf-8; lexical-binding: t -*-
+;;; Commentary:
+;;; Code:
+
+
 
 (use-package evil
   :init
@@ -7,6 +11,8 @@
   (setq evil-auto-indent t)              ; 插入新行时自动缩进（类似 Vim 的 `o`/`O`）
   (setq evil-move-cursor-back t)        ; 退出插入模式后光标回退一个字符
   (setq evil-shift-width 4)             ; 缩进宽度为 4 空格
+  ;; 替换evil默认的undo
+  (setq evil-undo-system 'undo-fu)
   :config
   ;; 修改语法表，将下划线 `_` 视为单词的一部分（方便 `w`/`b` 移动）
   (modify-syntax-entry ?_ "w"))
@@ -124,20 +130,27 @@
 ;; }}
 
 (with-eval-after-load 'evil
-                      ;; initial evil state per major mode
+  ;; initial evil state per major mode
   (dolist (p my-initial-evil-state-setup)
     (evil-set-initial-state (car p) (cdr p)))
   ;; TAB key still triggers `evil-ex-completion'.
-    (define-key evil-ex-completion-map (kbd "C-d") 'delete-char)
+  (define-key evil-ex-completion-map (kbd "C-d") 'delete-char)
 
-    ;; use `my-search-evil-ex-history' to replace `evil-ex-command-window'
-    (define-key evil-ex-completion-map (kbd "C-f") 'forward-char)
-    (define-key evil-ex-completion-map (kbd "C-s") 'evil-ex-command-window)
-    ;; I use Emacs in terminal which may not support keybinding "C-r" or "M-n"
-    (define-key evil-ex-completion-map (kbd "C-r") 'my-search-evil-ex-history)
-    (define-key evil-ex-completion-map (kbd "M-n") 'my-search-evil-ex-history)
-    ;; 关闭当前 Buffer，若有未保存内容则提示
-    (evil-ex-define-cmd "q" 'kill-current-buffer)
+  ;; use `my-search-evil-ex-history' to replace `evil-ex-command-window'
+  (define-key evil-ex-completion-map (kbd "C-f") 'forward-char)
+  (define-key evil-ex-completion-map (kbd "C-s") 'evil-ex-command-window)
+  ;; I use Emacs in terminal which may not support keybinding "C-r" or "M-n"
+  (define-key evil-ex-completion-map (kbd "C-r") 'my-search-evil-ex-history)
+  (define-key evil-normal-state-map (kbd "M-<left>") 'move-beginning-of-line)
+  (define-key evil-normal-state-map (kbd "M-<right>") 'move-end-of-line)
+  (define-key evil-insert-state-map (kbd "M-<left>") 'move-beginning-of-line)
+  (define-key evil-insert-state-map (kbd "M-<right>") 'move-end-of-line)
+  (define-key evil-emacs-state-map  (kbd "M-<left>") 'move-beginning-of-line)
+  (define-key evil-emacs-state-map  (kbd "M-<right>") 'move-end-of-line)
+  (define-key evil-ex-completion-map (kbd "M-n") 'my-search-evil-ex-history)
+  ;; 关闭当前 Buffer，若有未保存内容则提示
+  (evil-ex-define-cmd "q" 'kill-current-buffer)
   )
 
 (provide 'init-evil)
+;;; init-evil.el ends here

@@ -273,13 +273,10 @@
 ;; (global-set-key (kbd "s-/") 'comment-region-or-line)
 (global-set-key (kbd "s-/") 'comment-region-or-line-and-move-down)
 
+(use-package undo-fu
+  :ensure t)
 (with-eval-after-load 'evil
-  (define-key evil-normal-state-map (kbd "M-<left>") 'move-beginning-of-line)
-  (define-key evil-normal-state-map (kbd "M-<right>") 'move-end-of-line)
-  (define-key evil-insert-state-map (kbd "M-<left>") 'move-beginning-of-line)
-  (define-key evil-insert-state-map (kbd "M-<right>") 'move-end-of-line)
-  (define-key evil-emacs-state-map  (kbd "M-<left>") 'move-beginning-of-line)
-  (define-key evil-emacs-state-map  (kbd "M-<right>") 'move-end-of-line))
+  )
 
 
 
