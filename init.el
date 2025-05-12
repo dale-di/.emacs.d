@@ -73,11 +73,11 @@
     (setq file-name-handler-alist nil)
     (set-default-toplevel-value 'file-name-handler-alist file-name-handler-alist)
     (add-hook 'emacs-startup-hook
-              (lambda ()
-                "Recover file name handlers."
-                (setq file-name-handler-alist
-                      (delete-dups (append file-name-handler-alist old-value))))
-              101)))
+      (lambda ()
+        "Recover file name handlers."
+        (setq file-name-handler-alist
+          (delete-dups (append file-name-handler-alist old-value))))
+      101)))
 
 ;; Load path
 ;; Optimize: Force "lisp"" and "site-lisp" at the head to reduce the startup time.

@@ -232,7 +232,7 @@
 ;;(add-hook 'css-mode-hook #'lsp)
 
 (setq eglot-events-buffer-config
-  '((scrollback-size   . 10000)   ; 滚动历史记录数
+  '((scrollback-size   . 100)   ; 滚动历史记录数
      (truncate-lines    . t)       ; 自动折行
      ))
 ;;Eglot 使用 LSP 协议中的 textDocument/hover 和 textDocument/signature 功能：
@@ -272,6 +272,15 @@
     (move-beginning-of-line nil)))
 ;; (global-set-key (kbd "s-/") 'comment-region-or-line)
 (global-set-key (kbd "s-/") 'comment-region-or-line-and-move-down)
+
+(with-eval-after-load 'evil
+  (define-key evil-normal-state-map (kbd "M-<left>") 'move-beginning-of-line)
+  (define-key evil-normal-state-map (kbd "M-<right>") 'move-end-of-line)
+  (define-key evil-insert-state-map (kbd "M-<left>") 'move-beginning-of-line)
+  (define-key evil-insert-state-map (kbd "M-<right>") 'move-end-of-line)
+  (define-key evil-emacs-state-map  (kbd "M-<left>") 'move-beginning-of-line)
+  (define-key evil-emacs-state-map  (kbd "M-<right>") 'move-end-of-line))
+
 
 
 (provide 'init-dale)
