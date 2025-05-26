@@ -7,6 +7,9 @@
 ;; -------------------------------
 (use-package copilot
   :ensure t
+  :vc (:url "git@github.com:copilot-emacs/copilot.el"
+        :rev :newest
+        :branch "main")
   :hook (prog-mode . copilot-mode)
   :init
   (setq copilot-log-max 1024)

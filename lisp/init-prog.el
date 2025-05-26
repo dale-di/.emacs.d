@@ -59,16 +59,22 @@
       :diminish (eldoc-box-hover-mode eldoc-box-hover-at-point-mode)
       :custom
       (eldoc-box-lighter nil)
-      (eldoc-box-only-multi-line t)
+      (eldoc-box-only-multi-line nil)
       (eldoc-box-clear-with-C-g t)
       :custom-face
       (eldoc-box-border ((t (:inherit posframe-border :background unspecified))))
       (eldoc-box-body ((t (:inherit tooltip))))
-      :hook ((eglot-managed-mode . eldoc-box-hover-at-point-mode))
+      ;; :hook ((eglot-managed-mode . eldoc-box-hover-at-point-mode))
+      ;; 函数提示框浮动到 buffer 边缘（顶部/侧边），避免遮挡错误提示
+      :hook ((eglot-managed-mode . eldoc-box-hover-mode))
       :config
       ;; Prettify `eldoc-box' frame
       (setf (alist-get 'left-fringe eldoc-box-frame-parameters) 8
-            (alist-get 'right-fringe eldoc-box-frame-parameters) 8))))
+        (alist-get 'right-fringe eldoc-box-frame-parameters) 8)
+      ;; 设置最大宽度和最大行数
+      (setq eldoc-box-max-pixel-width 500)
+      (setq eldoc-box-max-lines 20)
+      )))
 
 ;; Search tool
 (use-package grep
@@ -77,18 +83,18 @@
   :init
   (when (executable-find "rg")
     (grep-apply-setting
-     'grep-command "rg --color=auto --null -nH --no-heading -e ")
+      'grep-command "rg --color=auto --null -nH --no-heading -e ")
     (grep-apply-setting
-     'grep-template "rg --color=auto --null --no-heading -g '!*/' -e <R> <D>")
+      'grep-template "rg --color=auto --null --no-heading -g '!*/' -e <R> <D>")
     (grep-apply-setting
-     'grep-find-command '("rg --color=auto --null -nH --no-heading -e ''" . 38))
+      'grep-find-command '("rg --color=auto --null -nH --no-heading -e ''" . 38))
     (grep-apply-setting
-     'grep-find-template "rg --color=auto --null -nH --no-heading -e <R> <D>")))
+      'grep-find-template "rg --color=auto --null -nH --no-heading -e <R> <D>")))
 
 ;; Cross-referencing commands
 (use-package xref
   :bind (("M-g ." . xref-find-definitions)
-         ("M-g ," . xref-go-back))
+          ("M-g ," . xref-go-back))
   :init
   ;; Use faster search tool
   (when (executable-find "rg")
@@ -96,7 +102,7 @@
 
   ;; Select from xref candidates in minibuffer
   (setq xref-show-definitions-function #'xref-show-definitions-completing-read
-        xref-show-xrefs-function #'xref-show-definitions-completing-read))
+    xref-show-xrefs-function #'xref-show-definitions-completing-read))
 
 ;; Code styles
 (use-package editorconfig
@@ -106,35 +112,35 @@
 ;; Run commands quickly
 (use-package quickrun
   :bind (("C-<f5>" . quickrun)
-         ("C-c X"  . quickrun)))
+          ("C-c X"  . quickrun)))
 
 ;; Browse devdocs.io documents using EWW
 (use-package devdocs
   :autoload (devdocs--installed-docs devdocs--available-docs)
   :bind (:map prog-mode-map
-         ("M-<f1>" . devdocs-dwim)
-         ("C-h D"  . devdocs-dwim))
+          ("M-<f1>" . devdocs-dwim)
+          ("C-h D"  . devdocs-dwim))
   :init
   (defconst devdocs-major-mode-docs-alist
     '((c-mode          . ("c"))
-      (c++-mode        . ("cpp"))
-      (python-mode     . ("python~3.10" "python~2.7"))
-      (ruby-mode       . ("ruby~3.1"))
+       (c++-mode        . ("cpp"))
+       (python-mode     . ("python~3.10" "python~2.7"))
+       (ruby-mode       . ("ruby~3.1"))
 
-      (rustic-mode     . ("rust"))
-      (css-mode        . ("css"))
-      (html-mode       . ("html"))
-      (julia-mode      . ("julia~1.8"))
-      (js-mode         . ("javascript" "jquery"))
-      (emacs-lisp-mode . ("elisp")))
+       (rustic-mode     . ("rust"))
+       (css-mode        . ("css"))
+       (html-mode       . ("html"))
+       (julia-mode      . ("julia~1.8"))
+       (js-mode         . ("javascript" "jquery"))
+       (emacs-lisp-mode . ("elisp")))
     "Alist of major-mode and docs.")
 
   (mapc
-   (lambda (mode)
-     (add-hook (intern (format "%s-hook" (car mode)))
-               (lambda ()
-                 (setq-local devdocs-current-docs (cdr mode)))))
-   devdocs-major-mode-docs-alist)
+    (lambda (mode)
+      (add-hook (intern (format "%s-hook" (car mode)))
+        (lambda ()
+          (setq-local devdocs-current-docs (cdr mode)))))
+    devdocs-major-mode-docs-alist)
 
   (setq devdocs-data-dir (expand-file-name "devdocs" user-emacs-directory))
 
@@ -145,17 +151,17 @@ Install the doc if it's not installed."
     (interactive)
     ;; Install the doc if it's not installed
     (mapc
-     (lambda (slug)
-       (unless (member slug (let ((default-directory devdocs-data-dir))
-                              (seq-filter #'file-directory-p
-                                          (when (file-directory-p devdocs-data-dir)
-                                            (directory-files "." nil "^[^.]")))))
-         (mapc
-          (lambda (doc)
-            (when (string= (alist-get 'slug doc) slug)
-              (devdocs-install doc)))
-          (devdocs--available-docs))))
-     (alist-get major-mode devdocs-major-mode-docs-alist))
+      (lambda (slug)
+        (unless (member slug (let ((default-directory devdocs-data-dir))
+                               (seq-filter #'file-directory-p
+                                 (when (file-directory-p devdocs-data-dir)
+                                   (directory-files "." nil "^[^.]")))))
+          (mapc
+            (lambda (doc)
+              (when (string= (alist-get 'slug doc) slug)
+                (devdocs-install doc)))
+            (devdocs--available-docs))))
+      (alist-get major-mode devdocs-major-mode-docs-alist))
 
     ;; Lookup the symbol at point
     (devdocs-lookup nil (thing-at-point 'symbol t))))
@@ -180,7 +186,7 @@ Install the doc if it's not installed."
 (use-package protobuf-mode
   :hook (protobuf-mode . (lambda ()
                            (setq imenu-generic-expression
-                                 '((nil "^[[:space:]]*\\(message\\|service\\|enum\\)[[:space:]]+\\([[:alnum:]]+\\)" 2))))))
+                             '((nil "^[[:space:]]*\\(message\\|service\\|enum\\)[[:space:]]+\\([[:alnum:]]+\\)" 2))))))
 
 (use-package nxml-mode
   :ensure nil
@@ -190,7 +196,7 @@ Install the doc if it's not installed."
 (use-package fish-mode
   :hook (fish-mode . (lambda ()
                        (add-hook 'before-save-hook
-                                 #'fish_indent-before-save))))
+                         #'fish_indent-before-save))))
 
 (provide 'init-prog)
 

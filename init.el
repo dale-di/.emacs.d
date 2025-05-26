@@ -165,6 +165,7 @@ Otherwise the startup will be very slow."
 (require 'init-ssh-deploy)
 (require 'init-copilot)
 (require 'init-buffers)
+;;(require 'init-sql)
 (require 'init-dale)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

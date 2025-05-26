@@ -12,7 +12,7 @@
 
 ;;snippets模板所需的函数。用于解析def函数中的参数名，类型，默认值
 (defun my/python-args-with-types ()
-  "从当前 def 函数中提取参数名、类型、默认值。"
+  "从当前 def 函数中提取参数名、类型、默认值."
   (save-excursion
     (python-nav-beginning-of-defun)
     (when (re-search-forward
@@ -254,6 +254,8 @@
 (global-set-key (kbd "C-u") 'evil-scroll-up)
 (global-set-key (kbd "C-! n") 'flymake-goto-next-error)
 (setq enable-local-variables :safe)  ;文件局部变量的处理模式设置为: 仅加载安全变量
+(setq eldoc-idle-delay 0.8)  ;; 函数说明稍微延迟显示
+(setq comment-style 'multi-line)  ;; 块注释优先
 
 ;;-------------------------------
 ;;在注释当前行（或选中区域）后，自动将光标下移到下一行。

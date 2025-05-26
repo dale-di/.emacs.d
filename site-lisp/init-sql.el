@@ -1,41 +1,51 @@
 ;;; init-sql.el --- Emacs SQL 开发环境配置 -*- lexical-binding: t -*-
 
 ;; 配置 ejc-sql
+
+;; --------------------------------------------------
+;; SQL Mode 和 sql-indent：语法高亮与缩进
+;; --------------------------------------------------
+(require 'sql)  ;; 加载 Emacs 内置 SQL 模式
+;;(require 'sql-indent)  ;; 加载 sql-indent，用于智能缩进
+;;(add-hook 'sql-mode-hook #'sql-indent-mode)  ;; 进入 SQL 模式时启用缩进
+
 ;; 启用 company-mode
 (use-package company
   :ensure t
-  :init (global-company-mode)
   :config
+  (global-company-mode)
   (setq company-minimum-prefix-length 1)
   (setq company-idle-delay 0.2))
-(use-package auto-complete
-             :ensure t)
 (use-package ejc-sql
   :ensure t
   :defer t
   :init
   (require 'ejc-company)
   (require 'ejc-autocomplete)
-;; Load file with actual connections configurations -
-;; `ejc-create-connection' calls.
-(require 'ejc-databases nil 'noerror)
+  ;; Load file with actual connections configurations -
+  ;; `ejc-create-connection' calls.
+  (require 'ejc-databases nil 'noerror)
   :config
-  (setq nrepl-sync-request-timeout 60)
-  (add-hook 'ejc-sql-mode-hook #'ejc-eldoc-setup)
-  (add-hook 'ejc-sql-mode-hook #'company-mode)
-  (add-hook 'ejc-sql-mode-hook #'ejc-company-setup)
-  (setq clomacs-httpd-default-port 8090) ; Use a port other than 8080.
-  (setq ejc-use-flx t)                          ; Enable `flx' fuzzy matching.
-  (setq ejc-completion-system 'standard)
-  (setq ejc-result-table-impl 'ejc-result-mode) ; Set major-mode for results.
-  ;; 设置 JDBC 驱动路径
-  (setq ejc-sql-jar-paths '("~/jdbc/mysql-connector-j-9.3.0.jar"
-                             "~/jdbc/postgresql-42.7.5.jar"
-                             "~/jdbc/ojdbc11-23.7.0.25.01.jar"))
+  ;; 从环境变量中获取用户名和密码（更安全）
+  (defun getenv-or (var default)
+    "获取环境变量，不存在则使用默认值。"
+    (or (getenv var) default))
+  ;; 启用模式和自动补全
+  (add-hook 'sql-mode-hook #'ejc-sql-minor-mode)
+  (require 'ejc-company)
+  (add-hook 'ejc-sql-minor-mode-hook
+    (lambda ()
+      (company-mode t)
+      (ejc-ac-setup)))
+  (with-eval-after-load 'company
+    (add-to-list 'company-backends 'ejc-company-backend))
+  (setq ejc-complete-on-dot t)  ;; 输入 "." 自动补全
+
 
   ;; 定义数据库连接
   (ejc-create-connection
     "local-mysql"
+    :classname   "com.mysql.cj.jdbc.Driver"
     :classpath "~/jdbc/mysql-connector-j-9.3.0.jar"
     :subprotocol "mysql"
     :subname "//rm-m5e1j4scvfk7607iz.mysql.rds.aliyuncs.com:3306/xibei_psm_data"
@@ -44,14 +54,16 @@
 
   (ejc-create-connection
     "local-pg"
+    :classname   "org.postgresql.Driver"  ; JDBC 驱动类
     :classpath "~/jdbc/postgresql-42.7.5.jar"
     :subprotocol "postgresql"
-    :subname "//192.168.1.8:5432/wait_for_delicacies"
+    :subname "//localhost:5432/wait_for_delicacies"
     :user "dale_wfd"
-    :password "")
+    :password (getenv-or "PGPASSWORD" ""))
 
   (ejc-create-connection
     "local-oracle"
+    :classname   "oracle.jdbc.OracleDriver"
     :classpath "~/jdbc/ojdbc11-23.7.0.25.01.jar"
     :subprotocol "oracle:thin"
     :subname "@//localhost:1521/ORCL"
@@ -90,13 +102,17 @@
 
 ;; 快捷键绑定
 (with-eval-after-load 'ejc-sql
-    (add-hook 'after-init-hook 'k/ejc-after-emacs-init-hook)
-(add-hook 'sql-mode-hook 'k/sql-mode-hook)
-(add-hook 'ejc-result-mode-hook 'k/ejc-result-mode-hook)
-(add-hook 'ejc-sql-minor-mode-hook 'k/ejc-sql-mode-hook)
-(add-hook 'ejc-sql-connected-hook 'k/ejc-sql-connected-hook)
-  (define-key ejc-sql-mode-map (kbd "C-c C-c") #'ejc-eval-user-sql-at-point)
-  (define-key ejc-sql-mode-map (kbd "C-c C-b") #'ejc-eval-buffer))
+  ;; (add-hook 'after-init-hook 'k/ejc-after-emacs-init-hook)
+  ;; (add-hook 'sql-mode-hook 'k/sql-mode-hook)
+  ;; (add-hook 'ejc-result-mode-hook 'k/ejc-result-mode-hook)
+  ;; (add-hook 'ejc-sql-minor-mode-hook 'k/ejc-sql-mode-hook)
+  ;; (add-hook 'ejc-sql-connected-hook 'k/ejc-sql-connected-hook)
+  ;; (define-key ejc-sql-mode-map (kbd "C-c C-c") #'ejc-eval-user-sql-at-point)
+  ;; (define-key ejc-sql-mode-map (kbd "C-c C-b") #'ejc-eval-buffer)
+  (define-key sql-mode-map (kbd "C-c C-r") #'sql-send-region)
+  (define-key sql-mode-map (kbd "C-c C-b") #'sql-send-buffer)
+  (define-key sql-mode-map (kbd "C-c C-z") #'sql-switch-to-buffer)
+  )
 
 (provide 'init-sql)
 ;;; init-sql.el ends here
