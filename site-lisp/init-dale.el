@@ -62,6 +62,9 @@
     '((js-mode js-jsx-mode ts-mode typescript-tsx-mode)
        . ("typescript-language-server" "--stdio")))
 
+  (add-to-list 'eglot-server-programs
+    '((web-mode) . ("vls")))
+
   ;; 为 Vue 配置语言服务器
   (add-to-list 'eglot-server-programs
     '(vue-mode . ("volar-server" "--stdio")))
