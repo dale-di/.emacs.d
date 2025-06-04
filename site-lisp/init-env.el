@@ -1,0 +1,66 @@
+;;; init-env.el --- 配置 -*- lexical-binding: t -*-
+;;; Commentary:
+;;; Code:
+
+
+(defconst env-line-regexp
+  "^\\(?:\\(?:export\\|exprot\\)[ \t]+\\)?\\([A-Za-z0-9_]+\\)=\\(.*?\\)\\(?:;[ \t]*export[ \t]+\\1;\\)?$"
+  "匹配环境变量配置的正则表达式.
+支持以下格式：
+1. KEY=VALUE
+2. KEY=VALUE; export KEY;
+3. export KEY=VALUE
+4. exprot KEY=VALUE
+其中，KEY 只包含字母、数字和下划线，VALUE 为非贪婪匹配的任意字符.")
+
+(defun load-env-file (file-path)
+  "加载严格格式的 .env 文件，忽略无效行和注释行.
+FILE-PATH 是 .env 文件的路径。有效行格式为 KEY=VALUE 或 export KEY=VALUE."
+  (message "加载env")
+  (when (file-exists-p file-path)
+    (with-temp-buffer
+      (insert-file-contents file-path)
+      (goto-char (point-min))
+      (while (not (eobp))
+        (let ((line (string-trim (buffer-substring (line-beginning-position) (line-end-position)))))
+          (cond
+            ((or (string-empty-p line)
+               (string-prefix-p "#" line)) ; 忽略空行和注释行
+              nil)
+            ((string-match env-line-regexp line) ; 有效行
+              (let ((var (match-string 1 line))
+                     (value (match-string 2 line)))
+                ;; 特殊处理 PATH
+                (if (string= var "PATH")
+                  (let ((current-path (getenv "PATH")))
+                    (setenv "PATH" (concat value path-separator current-path)))
+                  (setenv var value))))
+            (t ; 非空无效行
+              (message "[WARN] 无效 .env 行: %s" line))))
+        (forward-line 1)))))
+;; 加载 SSH agent 环境变量
+(defun load-ssh-agent-env ()
+  "加载当前主机的 SSH agent 环境变量文件."
+  (let* ((computer-name (string-trim (shell-command-to-string "scutil --get ComputerName")))
+          (ssh-env-file (expand-file-name (format "~/.ssh/environment-%s" computer-name))))
+    (when (file-exists-p ssh-env-file)
+      (load-env-file ssh-env-file))))(load-ssh-agent-env)
+;; -------------------------------
+;; 将 shell 环境中的 PATH 变量的值应用到 Emacs 的 exec-path 变量中。
+;; -------------------------------
+(when (memq window-system '(mac ns x))
+  (message "加载 exec-path-from-shell")
+  ;; 指定需要加载的环境变量列表
+  (setq exec-path-from-shell-variables
+    '("PATH" "GOPATH" "GOBIN" "GOPROXY" "JAVA_HOME"))
+    ;; 默认从.zshrc 或 .bashrc 中加载环境变量
+  (exec-path-from-shell-initialize))
+
+
+;; (defun load-zprofile ()
+;;   "加载当前主机的 zprofile 文件."
+;;   (let* ((zprofile-file (expand-file-name "~/.zprofile")))
+;;     (when (file-exists-p zprofile-file)
+;;       (load-env-file zprofile-file))))(load-zprofile)
+(provide 'init-env)
+;;; init-env.el ends here

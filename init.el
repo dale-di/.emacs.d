@@ -159,13 +159,14 @@ Otherwise the startup will be very slow."
 (require 'init-elixir)
 (require 'init-web)
 ;; dale
+(require 'init-env)
 (require 'init-evil)
 (require 'init-conda)
 (require 'init-css)
 (require 'init-ssh-deploy)
 (require 'init-copilot)
 (require 'init-buffers)
-;;(require 'init-sql)
+(require 'init-sql)
 (require 'init-dale)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

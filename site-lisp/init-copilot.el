@@ -28,6 +28,7 @@
 (add-hook 'prog-mode-hook 'copilot-mode)
 (add-hook 'magit-mode-hook (lambda () (copilot-mode -1)))
 (add-hook 'dockerfile-ts-mode-hook (lambda () (copilot-mode -1)))
+(add-hook 'sql-mode-hook (lambda () (copilot-mode -1)))
 
 (defun my/python-indent-after-completion ()
   (when (eq major-mode 'python-mode)

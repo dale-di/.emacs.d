@@ -31,21 +31,6 @@
           args)))))
 
 
-;; -------------------------------
-;; 配置 SQL 模式的缩进
-;; -------------------------------
-;; (add-hook 'sql-mode-hook
-;; (lambda ()
-;; (setq tab-width 4)        ; 制表符宽度
-;; (setq sql-indent-offset 4) ; 原生 SQL 缩进
-;; (setq copilot-indentation-offset 4) ; Copilot 专用缩进
-;; (setq copilot-indent-offset-warning-disable t) ;copilot不支持sql，这里屏蔽缩进的告警信息
-;; (eglot-ensure)
-;; (evil-normal-state)
-;; (add-to-list eglot-server-programs
-;; '((sql-mode . ("sqls"))))
-;; ))
-
 ;;
 ;; (add-hook 'dockerfile-ts-mode-hook
 ;;   (lambda ()
@@ -68,6 +53,9 @@
   ;; 为 Vue 配置语言服务器
   (add-to-list 'eglot-server-programs
     '(vue-mode . ("volar-server" "--stdio")))
+  ;; 增加sql支持
+  ;;(add-to-list 'eglot-server-programs
+  ;; '((sql-mode) . ("sqls")))
   )
 (add-to-list 'auto-mode-alist '("\\.ts\\'" . typescript-ts-mode))
 (add-to-list 'auto-mode-alist '("\\.tsx\\'" . tsx-ts-mode))
@@ -104,23 +92,16 @@
       (w32-send-sys-command 65488))))
 
 (add-hook 'window-setup-hook 'emacs-auto-fullscreen)
-;;
 
-
-;; -------------------------------
-;; 将 shell 环境中的 PATH 变量的值应用到 Emacs 的 exec-path 变量中。
-;; -------------------------------
-(when (memq window-system '(mac ns x))
-  (exec-path-from-shell-initialize))
 
 (defvar my/current-project-root nil
   "保存当前文件所属的项目根目录.")
 
 (defvar my/project-changed-hook nil
-  "当检测到项目根目录发生变化时调用的 hook。"
+  "当检测到项目根目录发生变化时调用的 hook."
   )
 (defun my/check-project-change ()
-  "在打开文件时检测项目是否变更。
+  "在打开文件时检测项目是否变更.
 如果当前文件所属项目根目录和 my/current-project-root 不同，则更新并运行 my/project-changed-hook。"
   (let* ((proj (if (fboundp 'projectile-project-root)
                  (projectile-project-root)
@@ -137,38 +118,8 @@
 ;; -------------------------------
 ;; 自动加载项目目录下的.env文件
 ;; -------------------------------
-(defconst env-line-regexp
-  "^\\(?:\\(?:export\\|exprot\\)[ \t]+\\)?\\([A-Za-z0-9_]+\\)=\\(.*?\\)\\(?:;[ \t]*export[ \t]+\\1;\\)?$"
-  "匹配环境变量配置的正则表达式。
-支持以下格式：
-1. KEY=VALUE
-2. KEY=VALUE; export KEY;
-3. export KEY=VALUE
-4. exprot KEY=VALUE
-其中，KEY 只包含字母、数字和下划线，VALUE 为非贪婪匹配的任意字符。")
-
-(defun load-env-file (file-path)
-  "加载严格格式的 .env 文件，忽略无效行和注释行."
-  (message "加载env")
-  (when (file-exists-p file-path)
-    (with-temp-buffer
-      (insert-file-contents file-path)
-      (goto-char (point-min))
-      (while (not (eobp))
-        (let ((line (string-trim (buffer-substring (line-beginning-position) (line-end-position)))))
-          (cond
-            ((or (string-empty-p line)
-               (string-prefix-p "#" line)) ; 忽略空行和注释行
-              nil)
-            ((string-match env-line-regexp line) ; 有效行
-              (let ((var (match-string 1 line))
-                     (value (match-string 2 line)))
-                (setenv var value)))
-            (t ; 非空无效行
-              (message "[WARN] 无效 .env 行: %s" line))))
-        (forward-line 1)))))
 (defun my/load-env-for-current-project ()
-  "在切换项目后加载项目根目录下的 .env 文件。"
+  "在切换项目后加载项目根目录下的 .env 文件."
   (message "loading env")
   (when-let ((proj (project-current)))
     (let ((env-file (expand-file-name ".env" (project-root proj))))
@@ -177,18 +128,22 @@
         (load-env-file env-file)))))
 
 (add-hook 'my/project-changed-hook #'my/load-env-for-current-project)
-;;(add-hook 'projectile-after-switch-project-hook #'my/load-env-for-current-project)
+
+(defun my/load-ejc-conn-for-project ()
+  "在项目根目录中查找并加载 `.ejc-conn.el`。"
+  (let* ((proj-root (or (and (fboundp 'project-root)
+                          (project-root (project-current)))
+                      (and (fboundp 'projectile-project-root)
+                        (projectile-project-root))))
+          (conn-file (when proj-root
+                       (expand-file-name ".ejc-conn.el" proj-root))))
+    (when (and conn-file (file-exists-p conn-file))
+      (load-file conn-file)
+      (message "[ejc] Loaded connection from %s" conn-file))))
+;;(add-hook 'my/project-changed-hook #'my/load-ejc-conn-for-project)
 ;;
 
-;; 加载 SSH agent 环境变量
-(defun load-ssh-agent-env ()
-  "加载当前主机的 SSH agent 环境变量文件."
-  (let* ((computer-name (string-trim (shell-command-to-string "scutil --get ComputerName")))
-          (ssh-env-file (format "/Users/dale/.ssh/environment-%s" computer-name)))
-    (when (file-exists-p ssh-env-file)
-      (load-env-file ssh-env-file))))(load-ssh-agent-env)
 
-;; ---------------------------------
 ;; 自动探测项目的根目录。只使用与lsp-mode. 目前使用eglot，所以此处代码无效
 ;; ---------------------------------
 ;; (with-eval-after-load 'lsp-mode
@@ -203,17 +158,6 @@
 ;; 在 Python 模式下启用 yasnippet
 (add-hook 'python-ts-mode-hook #'yas-minor-mode)
 (add-hook 'python-mode-hook #'yas-minor-mode)
-
-;; 定义 Python docstring 模板
-(defun my-python-yasnippets ()
-  (let ((snippet-dir (expand-file-name "snippets" user-emacs-directory)))
-    (when (file-directory-p snippet-dir)
-      (add-to-list 'yas-snippet-dirs snippet-dir)
-      (yas-load-directory snippet-dir))))
-
-;;(my-python-yasnippets)
-
-;;
 
 ;; ---------------------------------
 ;; 自动保存。直接保存到原文件
