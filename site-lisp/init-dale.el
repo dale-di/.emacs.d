@@ -140,7 +140,7 @@
     (when (and conn-file (file-exists-p conn-file))
       (load-file conn-file)
       (message "[ejc] Loaded connection from %s" conn-file))))
-;;(add-hook 'my/project-changed-hook #'my/load-ejc-conn-for-project)
+(add-hook 'my/project-changed-hook #'my/load-ejc-conn-for-project)
 ;;
 
 
