@@ -140,7 +140,7 @@
     (when (and conn-file (file-exists-p conn-file))
       (load-file conn-file)
       (message "[ejc] Loaded connection from %s" conn-file))))
-(add-hook 'my/project-changed-hook #'my/load-ejc-conn-for-project)
+;;(add-hook 'my/project-changed-hook #'my/load-ejc-conn-for-project)
 ;;
 
 
@@ -227,6 +227,11 @@
 (with-eval-after-load 'evil
   )
 
+;; 在 org-edit-special 进入代码块后自动启用 Eglot
+(add-hook 'org-src-mode-hook
+  (lambda ()
+    (when (derived-mode-p 'python-mode 'js-mode 'go-mode)
+      (eglot-ensure))))
 
 
 (provide 'init-dale)

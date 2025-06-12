@@ -33,71 +33,76 @@
 (eval-when-compile
   (require 'init-custom))
 
+
+;; dale
+(use-package jupyter
+  :ensure t)
+
 (use-package org
   :ensure nil
   :custom-face (org-ellipsis ((t (:foreground unspecified))))
   :pretty-hydra
   ;; See `org-structure-template-alist'
   ((:title (pretty-hydra-title "Org Template" 'sucicon "nf-custom-orgmode" :face 'nerd-icons-green)
-    :color blue :quit-key ("q" "C-g"))
-   ("Basic"
-    (("a" (hot-expand "<a") "ascii")
-     ("c" (hot-expand "<c") "center")
-     ("C" (hot-expand "<C") "comment")
-     ("x" (hot-expand "<e") "example")
-     ("E" (hot-expand "<E") "export")
-     ("h" (hot-expand "<h") "html")
-     ("l" (hot-expand "<l") "latex")
-     ("n" (hot-expand "<n") "note")
-     ("o" (hot-expand "<q") "quote")
-     ("v" (hot-expand "<v") "verse"))
-    "Head"
-    (("i" (hot-expand "<i") "index")
-     ("A" (hot-expand "<A") "ASCII")
-     ("I" (hot-expand "<I") "INCLUDE")
-     ("H" (hot-expand "<H") "HTML")
-     ("L" (hot-expand "<L") "LaTeX"))
-    "Source"
-    (("s" (hot-expand "<s") "src")
-     ("e" (hot-expand "<s" "emacs-lisp") "emacs-lisp")
-     ("y" (hot-expand "<s" "python :results output") "python")
-     ("p" (hot-expand "<s" "perl") "perl")
-     ("w" (hot-expand "<s" "powershell") "powershell")
-     ("r" (hot-expand "<s" "ruby") "ruby")
-     ("S" (hot-expand "<s" "sh") "sh")
-     ("g" (hot-expand "<s" "go :imports '\(\"fmt\"\)") "golang"))
-    "Misc"
-    (("m" (hot-expand "<s" "mermaid :file chart.png") "mermaid")
-     ("u" (hot-expand "<s" "plantuml :file chart.png") "plantuml")
-     ("Y" (hot-expand "<s" "ipython :session :exports both :results raw drawer\n$0") "ipython")
-     ("P" (progn
-            (insert "#+HEADERS: :results output :exports both :shebang \"#!/usr/bin/env perl\"\n")
-            (hot-expand "<s" "perl")) "Perl tangled")
-     ("<" self-insert-command "ins"))))
+     :color blue :quit-key ("q" "C-g"))
+    ("Basic"
+      (("a" (hot-expand "<a") "ascii")
+        ("c" (hot-expand "<c") "center")
+        ("C" (hot-expand "<C") "comment")
+        ("x" (hot-expand "<e") "example")
+        ("E" (hot-expand "<E") "export")
+        ("h" (hot-expand "<h") "html")
+        ("l" (hot-expand "<l") "latex")
+        ("n" (hot-expand "<n") "note")
+        ("o" (hot-expand "<q") "quote")
+        ("v" (hot-expand "<v") "verse"))
+      "Head"
+      (("i" (hot-expand "<i") "index")
+        ("A" (hot-expand "<A") "ASCII")
+        ("I" (hot-expand "<I") "INCLUDE")
+        ("H" (hot-expand "<H") "HTML")
+        ("L" (hot-expand "<L") "LaTeX"))
+      "Source"
+      (("s" (hot-expand "<s") "src")
+        ("e" (hot-expand "<s" "emacs-lisp") "emacs-lisp")
+        ("y" (hot-expand "<s" "python :results output") "python")
+        ("p" (hot-expand "<s" "perl") "perl")
+        ("w" (hot-expand "<s" "powershell") "powershell")
+        ("r" (hot-expand "<s" "ruby") "ruby")
+        ("S" (hot-expand "<s" "sh") "sh")
+        ("g" (hot-expand "<s" "go :imports '\(\"fmt\"\)") "golang"))
+      "Misc"
+      (("m" (hot-expand "<s" "mermaid :file chart.png") "mermaid")
+        ("u" (hot-expand "<s" "plantuml :file chart.png") "plantuml")
+        ("Y" (hot-expand "<s" "ipython :session :exports both :results raw drawer\n$0") "ipython")
+        ("P" (progn
+               (insert "#+HEADERS: :results output :exports both :shebang \"#!/usr/bin/env perl\"\n")
+               (hot-expand "<s" "perl")) "Perl tangled")
+        ("<" self-insert-command "ins"))))
   :bind (("C-c a" . org-agenda)
-         ("C-c b" . org-switchb)
-         ("C-c x" . org-capture)
-         :map org-mode-map
-         ("<" . (lambda ()
-                  "Insert org template."
-                  (interactive)
-                  (if (or (region-active-p) (looking-back "^\s*" 1))
-                      (org-hydra/body)
-                    (self-insert-command 1)))))
+          ("C-c b" . org-switchb)
+          ("C-c x" . org-capture)
+          :map org-mode-map
+          ("<" . (lambda ()
+                   "Insert org template."
+                   (interactive)
+                   (if (or (region-active-p) (looking-back "^\s*" 1))
+                     (org-hydra/body)
+                     (self-insert-command 1)))))
   :hook (((org-babel-after-execute org-mode) . org-redisplay-inline-images) ; display image
-         (org-mode . (lambda ()
-                       "Beautify org symbols."
-                       (when centaur-prettify-org-symbols-alist
-                         (if prettify-symbols-alist
-                             (push centaur-prettify-org-symbols-alist prettify-symbols-alist)
+          (org-mode . (lambda ()
+                        "Beautify org symbols."
+                        (when centaur-prettify-org-symbols-alist
+                                (if prettify-symbols-alist
+                           (push centaur-prettify-org-symbols-alist prettify-symbols-alist)
                            (setq prettify-symbols-alist centaur-prettify-org-symbols-alist)))
-                       (prettify-symbols-mode 1)))
-         (org-indent-mode . (lambda()
-                              (diminish 'org-indent-mode)
-                              ;; HACK: Prevent text moving around while using brackets
-                              ;; @see https://github.com/seagle0128/.emacs.d/issues/88
-                              (make-variable-buffer-local 'show-paren-mode)
-                              (setq show-paren-mode nil))))
+                        (prettify-symbols-mode 1)))
+          (org-indent-mode . (lambda()
+                               (diminish 'org-indent-mode)
+                               ;; HACK: Prevent text moving around while using brackets
+                               ;; @see https://github.com/seagle0128/.emacs.d/issues/88
+                               (make-variable-buffer-local 'show-paren-mode)
+                               (setq show-paren-mode nil))))
   :config
   ;; For hydra
   (defun hot-expand (str &optional mod)
@@ -113,7 +118,7 @@ prepended to the element after the #+HEADER: tag."
         (delete-region (region-beginning) (region-end)))
       (insert str)
       (if (fboundp 'org-try-structure-completion)
-          (org-try-structure-completion) ; < org 9
+        (org-try-structure-completion) ; < org 9
         (progn
           ;; New template expansion since org 9
           (require 'org-tempo nil t)
@@ -123,47 +128,47 @@ prepended to the element after the #+HEADER: tag."
 
   ;; To speed up startup, don't put to init section
   (setq org-modules nil                 ; Faster loading
-        org-directory centaur-org-directory
-        org-capture-templates
-        `(("i" "Idea" entry (file ,(concat org-directory "/idea.org"))
-           "*  %^{Title} %?\n%U\n%a\n")
-          ("t" "Todo" entry (file ,(concat org-directory "/gtd.org"))
-           "* TODO %?\n%U\n%a\n" :clock-in t :clock-resume t)
-          ("n" "Note" entry (file ,(concat org-directory "/note.org"))
-           "* %? :NOTE:\n%U\n%a\n" :clock-in t :clock-resume t)
-          ("j" "Journal" entry (file+olp+datetree
-                                ,(concat org-directory "/journal.org"))
-           "*  %^{Title} %?\n%U\n%a\n" :clock-in t :clock-resume t)
-	      ("b" "Book" entry (file+olp+datetree
-                             ,(concat org-directory "/book.org"))
-	       "* Topic: %^{Description}  %^g %? Added: %U"))
+    org-directory centaur-org-directory
+    org-capture-templates
+    `(("i" "Idea" entry (file ,(concat org-directory "/idea.org"))
+        "*  %^{Title} %?\n%U\n%a\n")
+       ("t" "Todo" entry (file ,(concat org-directory "/gtd.org"))
+         "* TODO %?\n%U\n%a\n" :clock-in t :clock-resume t)
+       ("n" "Note" entry (file ,(concat org-directory "/note.org"))
+         "* %? :NOTE:\n%U\n%a\n" :clock-in t :clock-resume t)
+       ("j" "Journal" entry (file+olp+datetree
+                              ,(concat org-directory "/journal.org"))
+         "*  %^{Title} %?\n%U\n%a\n" :clock-in t :clock-resume t)
+	   ("b" "Book" entry (file+olp+datetree
+                           ,(concat org-directory "/book.org"))
+	     "* Topic: %^{Description}  %^g %? Added: %U"))
 
-        org-todo-keywords
-        '((sequence "TODO(t)" "DOING(i)" "HANGUP(h)" "|" "DONE(d)" "CANCEL(c)")
-          (sequence "⚑(T)" "🏴(I)" "❓(H)" "|" "✔(D)" "✘(C)"))
-        org-todo-keyword-faces '(("HANGUP" . warning)
-                                 ("❓" . warning))
-        org-priority-faces '((?A . error)
-                             (?B . warning)
-                             (?C . success))
+    org-todo-keywords
+    '((sequence "TODO(t)" "DOING(i)" "HANGUP(h)" "|" "DONE(d)" "CANCEL(c)")
+       (sequence "⚑(T)" "🏴(I)" "❓(H)" "|" "✔(D)" "✘(C)"))
+    org-todo-keyword-faces '(("HANGUP" . warning)
+                              ("❓" . warning))
+    org-priority-faces '((?A . error)
+                          (?B . warning)
+                          (?C . success))
 
-        ;; Agenda styling
-        org-agenda-files (list centaur-org-directory)
-        org-agenda-block-separator ?─
-        org-agenda-time-grid
-        '((daily today require-timed)
-          (800 1000 1200 1400 1600 1800 2000)
-          " ┄┄┄┄┄ " "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄")
-        org-agenda-current-time-string
-        "⭠ now ─────────────────────────────────────────────────"
+    ;; Agenda styling
+    org-agenda-files (list centaur-org-directory)
+    org-agenda-block-separator ?─
+    org-agenda-time-grid
+    '((daily today require-timed)
+       (800 1000 1200 1400 1600 1800 2000)
+       " ┄┄┄┄┄ " "┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄")
+    org-agenda-current-time-string
+    "⭠ now ─────────────────────────────────────────────────"
 
-        org-tags-column -80
-        org-log-done 'time
-        org-catch-invisible-edits 'smart
-        org-startup-indented t
-        org-ellipsis (if (char-displayable-p ?⏷) "\t⏷" nil)
-        org-pretty-entities nil
-        org-hide-emphasis-markers t)
+    org-tags-column -80
+    org-log-done 'time
+    org-catch-invisible-edits 'smart
+    org-startup-indented t
+    org-ellipsis (if (char-displayable-p ?⏷) "\t⏷" nil)
+    org-pretty-entities nil
+    org-hide-emphasis-markers t)
 
   ;; Add new template
   (add-to-list 'org-structure-template-alist '("n" . "note"))
@@ -171,10 +176,10 @@ prepended to the element after the #+HEADER: tag."
   ;; Use embedded webkit browser if possible
   (when (xwidget-workable-p)
     (push '("\\.\\(x?html?\\|pdf\\)\\'"
-            .
-            (lambda (file _link)
-              (centaur-webkit-browse-url (concat "file://" file) t)))
-          org-file-apps))
+             .
+             (lambda (file _link)
+               (centaur-webkit-browse-url (concat "file://" file) t)))
+      org-file-apps))
 
   ;; Add md/gfm backends
   (add-to-list 'org-export-backends 'md)
@@ -184,30 +189,31 @@ prepended to the element after the #+HEADER: tag."
   ;; Prettify UI
   (use-package org-modern
     :hook ((org-mode . org-modern-mode)
-           (org-agenda-finalize . org-modern-agenda)
-           (org-modern-mode . (lambda ()
-                                "Adapt `org-modern-mode'."
-                                ;; Disable Prettify Symbols mode
-                                (setq prettify-symbols-alist nil)
-                                (prettify-symbols-mode -1)))))
+            (org-agenda-finalize . org-modern-agenda)
+            (org-modern-mode . (lambda ()
+                                 "Adapt `org-modern-mode'."
+                                 ;; Disable Prettify Symbols mode
+                                 (setq prettify-symbols-alist nil)
+                                 (prettify-symbols-mode -1)))))
 
   ;; Babel
   (setq org-confirm-babel-evaluate nil
-        org-src-fontify-natively t
-        org-src-tab-acts-natively t)
+    org-src-fontify-natively t
+    org-src-tab-acts-natively t)
 
   (defconst load-language-alist
     '((emacs-lisp . t)
-      (perl       . t)
-      (python     . t)
-      (ruby       . t)
-      (js         . t)
-      (css        . t)
-      (sass       . t)
-      (C          . t)
-      (java       . t)
-      (shell      . t)
-      (plantuml   . t))
+       (perl       . t)
+       (python     . t)
+       (ruby       . t)
+       (js         . t)
+       (css        . t)
+       (sass       . t)
+       (C          . t)
+       (java       . t)
+       (shell      . t)
+       (jupyter . t)  ;dale
+       (plantuml   . t))
     "Alist of org ob languages.")
 
   (use-package ob-go
@@ -224,11 +230,11 @@ prepended to the element after the #+HEADER: tag."
     :init (cl-pushnew '(mermaid . t) load-language-alist))
 
   (org-babel-do-load-languages 'org-babel-load-languages
-                               load-language-alist)
+    load-language-alist)
 
   (use-package org-rich-yank
     :bind (:map org-mode-map
-           ("C-M-y" . org-rich-yank)))
+            ("C-M-y" . org-rich-yank)))
 
   ;; Table of contents
   (use-package toc-org
@@ -237,9 +243,9 @@ prepended to the element after the #+HEADER: tag."
   ;; Export text/html MIME emails
   (use-package org-mime
     :bind (:map message-mode-map
-           ("C-c M-o" . org-mime-htmlize)
-           :map org-mode-map
-           ("C-c M-o" . org-mime-org-buffer-htmlize)))
+            ("C-c M-o" . org-mime-htmlize)
+            :map org-mode-map
+            ("C-c M-o" . org-mime-org-buffer-htmlize)))
 
   ;; Auto-toggle Org LaTeX fragments
   (use-package org-fragtog
@@ -250,7 +256,7 @@ prepended to the element after the #+HEADER: tag."
   (use-package org-preview-html
     :diminish
     :bind (:map org-mode-map
-           ("C-c C-h" . org-preview-html-mode))
+            ("C-c C-h" . org-preview-html-mode))
     :init (when (xwidget-workable-p)
             (setq org-preview-html-viewer 'xwidget)))
 
@@ -258,30 +264,30 @@ prepended to the element after the #+HEADER: tag."
   (use-package org-tree-slide
     :diminish
     :functions (org-display-inline-images
-                org-remove-inline-images)
+                 org-remove-inline-images)
     :bind (:map org-mode-map
-           ("s-<f7>" . org-tree-slide-mode)
-           :map org-tree-slide-mode-map
-           ("<left>" . org-tree-slide-move-previous-tree)
-           ("<right>" . org-tree-slide-move-next-tree)
-           ("S-SPC" . org-tree-slide-move-previous-tree)
-           ("SPC" . org-tree-slide-move-next-tree))
+            ("s-<f7>" . org-tree-slide-mode)
+            :map org-tree-slide-mode-map
+            ("<left>" . org-tree-slide-move-previous-tree)
+            ("<right>" . org-tree-slide-move-next-tree)
+            ("S-SPC" . org-tree-slide-move-previous-tree)
+            ("SPC" . org-tree-slide-move-next-tree))
     :hook ((org-tree-slide-play . (lambda ()
                                     (text-scale-increase 4)
                                     (org-display-inline-images)
                                     (read-only-mode 1)))
-           (org-tree-slide-stop . (lambda ()
-                                    (text-scale-increase 0)
-                                    (org-remove-inline-images)
-                                    (read-only-mode -1))))
+            (org-tree-slide-stop . (lambda ()
+                                     (text-scale-increase 0)
+                                     (org-remove-inline-images)
+                                     (read-only-mode -1))))
     :init (setq org-tree-slide-header nil
-                org-tree-slide-slide-in-effect t
-                org-tree-slide-heading-emphasis nil
-                org-tree-slide-cursor-init t
-                org-tree-slide-modeline-display 'outside
-                org-tree-slide-skip-done nil
-                org-tree-slide-skip-comments t
-                org-tree-slide-skip-outline-level 3))
+            org-tree-slide-slide-in-effect t
+            org-tree-slide-heading-emphasis nil
+            org-tree-slide-cursor-init t
+            org-tree-slide-modeline-display 'outside
+            org-tree-slide-skip-done nil
+            org-tree-slide-skip-comments t
+            org-tree-slide-skip-outline-level 3))
 
   ;; Pomodoro
   (use-package org-pomodoro
@@ -290,7 +296,7 @@ prepended to the element after the #+HEADER: tag."
     (org-pomodoro-mode-line-overtime ((t (:inherit error))))
     (org-pomodoro-mode-line-break ((t (:inherit success))))
     :bind (:map org-mode-map
-           ("C-c C-x m" . org-pomodoro))
+            ("C-c C-x m" . org-pomodoro))
     :init
     (with-eval-after-load 'org-agenda
       (bind-keys :map org-agenda-mode-map
