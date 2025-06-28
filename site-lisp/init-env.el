@@ -52,7 +52,7 @@ FILE-PATH 是 .env 文件的路径。有效行格式为 KEY=VALUE 或 export KEY
   (message "加载 exec-path-from-shell")
   ;; 指定需要加载的环境变量列表
   (setq exec-path-from-shell-variables
-    '("PATH" "GOPATH" "GOBIN" "GOPROXY" "JAVA_HOME"))
+    '("PATH" "GOPATH" "GOBIN" "GOPROXY" "JAVA_HOME" "DOUBAO_API_KEY"))
     ;; 默认从.zshrc 或 .bashrc 中加载环境变量
   (exec-path-from-shell-initialize))
 

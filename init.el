@@ -104,9 +104,6 @@ Otherwise the startup will be very slow."
 (require 'init-custom)
 (require 'init-funcs)
 
-;; dale
-;;(when-let ((eglot-dir (car (file-expand-wildcards "~/.emacs.d/elpa/eglot-*"))))
-;;  (add-to-list 'load-path eglot-dir))
 ;; Packages
 ;; Without this comment Emacs25 adds (package-initialize) here
 (require 'init-package)
@@ -165,6 +162,8 @@ Otherwise the startup will be very slow."
 (require 'init-css)
 (require 'init-ssh-deploy)
 (require 'init-copilot)
+;;(require 'init-codeium)
+;;(require 'init-minuet)
 (require 'init-buffers)
 ;;(require 'init-sql)
 (require 'init-dale)

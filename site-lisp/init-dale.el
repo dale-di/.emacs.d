@@ -228,10 +228,68 @@
   )
 
 ;; 在 org-edit-special 进入代码块后自动启用 Eglot
+(defun my/org-src-mode-setup ()
+  "Enable language features in org-src edit buffer."
+  (when (derived-mode-p 'python-mode)
+    ;; 启用 LSP（如 pyright）
+    (unless (eglot-current-server)
+      (eglot-ensure))
+
+    ;; 启用 Copilot 和 Corfu
+    (corfu-mode 1)
+    (copilot-mode 1)
+
+    ;; 绑定到 Jupyter REPL（需 emacs-jupyter + ipykernel 已安装）
+    ;; (when (fboundp 'jupyter-repl-associate-buffer)
+    ;; (ignore-errors (jupyter-repl-associate-buffer)))
+
+    ;; 安全设置补全函数（避免 nil）
+    (setq-local completion-at-point-functions
+      (delq nil
+        (list
+          (when (eglot-current-server)
+            #'eglot-completion-at-point)
+          #'cape-dabbrev #'cape-file)))))
+
+;; 启用上述 hook
+(add-hook 'org-src-mode-hook #'my/org-src-mode-setup)
+;; 禁用 org buffer 中的 corfu，避免提示混乱
+;; (add-hook 'org-mode-hook (lambda () (corfu-mode -1)))
+
+;; (use-package reformatter
+;; :ensure t)
+
+;; (reformatter-define black-format
+;; :program "black"
+;; :args '("-"))
+
+;; (add-hook 'python-mode-hook #'black-format-on-save-mode)
+
 (add-hook 'org-src-mode-hook
   (lambda ()
-    (when (derived-mode-p 'python-mode 'js-mode 'go-mode)
-      (eglot-ensure))))
+    (when (derived-mode-p 'python-mode)
+      (black-format-on-save-mode))))
+(add-hook 'org-edit-src-exit-hook
+  (lambda ()
+    (when (derived-mode-p 'python-mode)
+      (black-format-buffer))
+    (when (derived-mode-p 'js-mode 'typescript-mode)
+      (prettier-format-buffer))))
+
+(use-package jupyter
+  :ensure t
+  )
+
+(with-eval-after-load 'org
+  (let ((langs '((jupyter . t))))  ;; 你要追加的语言
+    (dolist (lang langs)
+      (add-to-list 'org-babel-load-languages lang))
+    (org-babel-do-load-languages 'org-babel-load-languages org-babel-load-languages)))
+
+(defun my/org-src-maybe-disable-corfu ()
+  (when (member org-src-lang-mode '("jupyter-python" "python" "ipython"))
+    (corfu-mode -1)))
+;;(add-hook 'org-src-mode-hook #'my/org-src-maybe-disable-corfu)
 
 
 (provide 'init-dale)
