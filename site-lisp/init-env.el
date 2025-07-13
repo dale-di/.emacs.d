@@ -52,10 +52,39 @@ FILE-PATH 是 .env 文件的路径。有效行格式为 KEY=VALUE 或 export KEY
   (message "加载 exec-path-from-shell")
   ;; 指定需要加载的环境变量列表
   (setq exec-path-from-shell-variables
-    '("PATH" "GOPATH" "GOBIN" "GOPROXY" "JAVA_HOME" "DOUBAO_API_KEY"))
-    ;; 默认从.zshrc 或 .bashrc 中加载环境变量
+    '("PATH" "GOPATH" "GOBIN" "GOPROXY" "JAVA_HOME" "DOUBAO_API_KEY" "DYLD_LIBRARY_PATH"))
+  ;; 默认从.zshrc 或 .bashrc 中加载环境变量
   (exec-path-from-shell-initialize))
 
+
+(use-package envrc
+  ;; 当打开文件时执行自定义函数
+  :hook (find-file . my/envrc-enable-for-specific-projects)
+  :config
+  (defun my/envrc-enable-for-specific-projects ()
+    "仅在指定目录下启用 envrc，并输出提示信息。"
+    ;; 获取当前项目对象（需 Emacs 27+ 支持 `project.el`）
+    (let* ((project (project-current))
+           ;; 获取项目根路径（展开为绝对路径）
+           (project-root (when project (expand-file-name (car (project-roots project)))))
+           ;; 允许启用 envrc 的路径前缀列表
+           (allowed-prefixes (list
+                              (expand-file-name "~/codes/")             ;; 匹配 ~/Work/ 下任意项目
+                              (expand-file-name "~/.emacs.d")      ;; 精确匹配 ~/Projects/foo
+                              (expand-file-name "~/golang/src/git.xibeidev.com/gfc-cgx/"))))   ;; 精确匹配 ~/Project3/ttt
+      ;; 检查当前 project-root 是否属于允许路径
+      (if (and project-root
+               ;; `seq-some` 判断列表中是否有一个前缀匹配 project-root
+               (seq-some (lambda (prefix)
+                           (string-prefix-p prefix project-root))
+                         allowed-prefixes))
+          ;; 如果匹配成功，启用 envrc，并输出提示
+          (progn
+            (message "✅ 加载 envrc 成功: %s" project-root)
+            (envrc-mode +1))
+        ;; 如果不匹配，输出未加载提示
+        (message "⛔ %s 不允许加载 envrc"
+                 (or project-root "未检测到项目目录"))))))
 
 ;; (defun load-zprofile ()
 ;;   "加载当前主机的 zprofile 文件."

@@ -9,7 +9,7 @@
 (add-hook 'emacs-lisp-mode-hook
   (lambda ()
     (setq-local lisp-indent-offset 2)))
-
+;;(setq display-time-mode t)
 ;;snippets模板所需的函数。用于解析def函数中的参数名，类型，默认值
 (defun my/python-args-with-types ()
   "从当前 def 函数中提取参数名、类型、默认值."
@@ -127,7 +127,7 @@
         (message "Loading env from %s" env-file)
         (load-env-file env-file)))))
 
-(add-hook 'my/project-changed-hook #'my/load-env-for-current-project)
+;;(add-hook 'my/project-changed-hook #'my/load-env-for-current-project)
 
 (defun my/load-ejc-conn-for-project ()
   "在项目根目录中查找并加载 `.ejc-conn.el`。"
@@ -290,6 +290,22 @@
   (when (member org-src-lang-mode '("jupyter-python" "python" "ipython"))
     (corfu-mode -1)))
 ;;(add-hook 'org-src-mode-hook #'my/org-src-maybe-disable-corfu)
+
+;; (use-package ox-pandoc
+;;   :ensure t
+;;   :after org
+;;   :config (require 'ox-pandoc))
+;; (require 'ox-pandoc)
+
+(setq org-export-babel-evaluate nil)  ;; 禁止导出时执行代码块
+;; 执行时禁用自动保存
+(add-hook 'org-babel-pre-execute-hook
+  (lambda ()
+    (setq save-some-buffers-function #'ignore)))
+
+(add-hook 'org-babel-post-execute-hook
+  (lambda ()
+    (setq save-some-buffers-function #'save-some-buffers)))
 
 
 (provide 'init-dale)
