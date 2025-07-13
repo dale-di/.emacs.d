@@ -9,7 +9,6 @@
 (add-hook 'emacs-lisp-mode-hook
   (lambda ()
     (setq-local lisp-indent-offset 2)))
-;;(setq display-time-mode t)
 ;;snippets模板所需的函数。用于解析def函数中的参数名，类型，默认值
 (defun my/python-args-with-types ()
   "从当前 def 函数中提取参数名、类型、默认值."
@@ -306,7 +305,7 @@
 (add-hook 'org-babel-post-execute-hook
   (lambda ()
     (setq save-some-buffers-function #'save-some-buffers)))
-
+(display-time-mode 1)
 
 (provide 'init-dale)
 ;;; init-dale.el ends here

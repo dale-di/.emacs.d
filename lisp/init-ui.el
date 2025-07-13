@@ -125,7 +125,6 @@
   :init
   (setq doom-modeline-icon centaur-icon
         doom-modeline-minor-modes t)
-		(setq display-time-mode t)
   :bind (:map doom-modeline-mode-map
          ("C-<f6>" . doom-modeline-hydra/body))
   :pretty-hydra
