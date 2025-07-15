@@ -39,7 +39,7 @@
     (use-package eglot
       :ensure t
       :hook ((prog-mode . (lambda ()
-                            (unless (derived-mode-p 'emacs-lisp-mode 'lisp-mode 'makefile-mode 'snippet-mode 'sql-mode)
+                            (unless (derived-mode-p 'emacs-lisp-mode 'lisp-mode 'makefile-mode 'snippet-mode 'sql-mode 'json-mode)
                               (eglot-ensure))))
               ((markdown-mode yaml-mode yaml-ts-mode) . eglot-ensure))
       :init
@@ -79,8 +79,8 @@
       (setenv "LSP_USE_PLISTS" "true")
       :hook ((prog-mode . (lambda ()
                             (unless (derived-mode-p 'emacs-lisp-mode 'lisp-mode 'makefile-mode 'snippet-mode)
-                                       (lsp-deferred))))
-                       ((markdown-mode yaml-mode yaml-ts-mode) . lsp-deferred)
+                              (lsp-deferred))))
+              ((markdown-mode yaml-mode yaml-ts-mode) . lsp-deferred)
               (lsp-mode . (lambda ()
                             ;; Integrate `which-key'
                             (lsp-enable-which-key-integration)
