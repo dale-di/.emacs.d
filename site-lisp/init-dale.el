@@ -292,7 +292,7 @@
 
 ;; (use-package ox-pandoc
 ;;   :ensure t
-;;   :after org
+;;   :after "org"
 ;;   :config (require 'ox-pandoc))
 ;; (require 'ox-pandoc)
 
@@ -305,7 +305,23 @@
 (add-hook 'org-babel-post-execute-hook
   (lambda ()
     (setq save-some-buffers-function #'save-some-buffers)))
+
+;; 设置mini buffer显示时间
 (display-time-mode 1)
+
+(defun evil-visual-add-quotes ()
+  "在 Evil visual 模式中给选中区域添加双引号."
+  (interactive)
+  (when (use-region-p)
+    (let ((beg (region-beginning))
+           (end (region-end)))
+      (save-excursion
+        (goto-char end)
+        (insert "\"")
+        (goto-char beg)
+        (insert "\"")))))
+;; 绑定到 " 键（仅在 visual 模式下）
+(define-key evil-visual-state-map (kbd "\"") #'evil-visual-add-quotes)
 
 (provide 'init-dale)
 ;;; init-dale.el ends here
