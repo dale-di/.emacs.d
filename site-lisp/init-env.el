@@ -70,8 +70,8 @@ FILE-PATH 是 .env 文件的路径。有效行格式为 KEY=VALUE 或 export KEY
            ;; 允许启用 envrc 的路径前缀列表
            (allowed-prefixes (list
                               (expand-file-name "~/codes/")             ;; 匹配 ~/Work/ 下任意项目
-                              (expand-file-name "~/.emacs.d")      ;; 精确匹配 ~/Projects/foo
-                              (expand-file-name "~/golang/src/git.xibeidev.com/gfc-cgx/"))))   ;; 精确匹配 ~/Project3/ttt
+							 ;; (expand-file-name "~/.emacs.d")
+                              (expand-file-name "~/golang/src/git.xibeidev.com/gfc-cgx/"))))
       ;; 检查当前 project-root 是否属于允许路径
       (if (and project-root
                ;; `seq-some` 判断列表中是否有一个前缀匹配 project-root
