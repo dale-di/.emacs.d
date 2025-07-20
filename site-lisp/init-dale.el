@@ -3,6 +3,7 @@
 ;;; Code:
 
 (setq current-locale-environment 'zh_CN.UTF-8)
+(setq org-timestamp-formats '("%Y-%m-%d" . "%Y-%m-%d %H:%M"))
 ;; -------------------------------
 ;; 配置lisp语言的缩进
 ;; -------------------------------
@@ -29,6 +30,25 @@
               (list arg "Any" "")))
           args)))))
 
+(defun fix-python-json ()
+  "Replace Python-style JSON with valid JSON."
+  (interactive)
+  (save-excursion
+    (goto-char (point-min))
+    (while (re-search-forward "'" nil t)
+      (replace-match "\""))
+    (goto-char (point-min))
+    (while (re-search-forward "\\([ :]\\)Null\\([ ,]\\|$\\)" nil t)
+      (replace-match "\\1null\\2"))
+    (goto-char (point-min))
+    (while (re-search-forward "\\([ :]\\)None\\([ ,]\\|$\\)" nil t)
+      (replace-match "\\1null\\2"))
+    (goto-char (point-min))
+    (while (re-search-forward "\\([ :]\\)True\\([ ,]\\|$\\)" nil t)
+      (replace-match "\\1true\\2"))
+    (goto-char (point-min))
+    (while (re-search-forward "\\([ :]\\)False\\([ ,]\\|$\\)" nil t)
+      (replace-match "\\1false\\2"))))
 
 ;;
 ;; (add-hook 'dockerfile-ts-mode-hook
@@ -322,6 +342,14 @@
         (insert "\"")))))
 ;; 绑定到 " 键（仅在 visual 模式下）
 (define-key evil-visual-state-map (kbd "\"") #'evil-visual-add-quotes)
+
+
+;; 加载豆包补全包
+(require 'doubao-copilot)
+
+;; 配置豆包 API（替换为你的实际 API 信息）
+(setq doubao-copilot-api-key (getenv "DOUBAO_API_KEY"))
+(setq doubao-copilot-model "doubao-1-5-pro-32k-250115")
 
 (provide 'init-dale)
 ;;; init-dale.el ends here
