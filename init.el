@@ -161,7 +161,7 @@ Otherwise the startup will be very slow."
 (require 'init-conda)
 (require 'init-css)
 (require 'init-ssh-deploy)
-;; (require 'init-copilot)
+(require 'init-copilot)
 ;;(require 'init-codeium)
 ;;(require 'init-minuet)
 (require 'init-buffers)

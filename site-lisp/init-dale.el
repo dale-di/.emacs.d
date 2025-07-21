@@ -345,11 +345,13 @@
 
 
 ;; 加载豆包补全包
-(require 'doubao-copilot)
+;; (require 'doubao-copilot)
 
 ;; 配置豆包 API（替换为你的实际 API 信息）
-(setq doubao-copilot-api-key (getenv "DOUBAO_API_KEY"))
-(setq doubao-copilot-model "doubao-1-5-pro-32k-250115")
+;; (setq doubao-copilot-api-key (getenv "DOUBAO_API_KEY"))
+;; (setq doubao-copilot-model "doubao-1-5-pro-32k-250115")
+
+(add-hook 'git-commit-setup-hook 'copilot-chat-insert-commit-message)
 
 (provide 'init-dale)
 ;;; init-dale.el ends here

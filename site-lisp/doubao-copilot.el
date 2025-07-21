@@ -434,7 +434,7 @@
     (setq doubao-copilot--inline-overlay
       (make-overlay (point) (point) nil nil t))
     ;; 清理补全内容，移除可能的markdown标记和多余空白
-    (setq completion (string-trim (replace-regexp-in-string "^```[a-zA-Z]*\n\\|```$" "" completion)))
+    ;; (setq completion (string-trim (replace-regexp-in-string "^```[a-zA-Z]*\n\\|```$" "" completion)))
     ;; 设置覆盖层属性
     (overlay-put doubao-copilot--inline-overlay 'after-string
       (propertize completion 'face 'doubao-copilot-ghost-text))

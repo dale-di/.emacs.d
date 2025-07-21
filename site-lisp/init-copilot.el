@@ -54,5 +54,7 @@
   ;;         (eq (char-before) ?:)))))
   )
 
+(use-package copilot-chat)
+
 (provide 'init-copilot)
 ;;; init-copilot.el ends here
