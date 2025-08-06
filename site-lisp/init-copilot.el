@@ -17,6 +17,8 @@
   :bind (:map copilot-completion-map
           ("<tab>" . 'copilot-accept-completion)
           ("C-TAB" . 'copilot-accept-completion-by-word))
+  ;; :config
+  ;; (global-copilot-mode)
   )
 ;;(with-eval-after-load 'company
 ;; 将 copilot 作为 company-mode 的补全源
@@ -54,7 +56,7 @@
   ;;         (eq (char-before) ?:)))))
   )
 
-(use-package copilot-chat)
+;;(use-package copilot-chat)
 (setq copilot-chat-commit-prompt "You are an expert software engineer and meticulous code reviewer.
 Your task is to generate a single Git commit message that **strictly follows the Conventional Commits v1.0.0 Specification**.
 你是一名专业的软件工程师和严谨的代码审核员。
@@ -212,5 +214,549 @@ Refs: #123
 ---
 
 ")
+
+
+;; ====== copilot-chat Python docstring 自动补全配置 ======
+(use-package copilot-chat
+  :after copilot
+  )
+
+;; ====== 简化版 Python docstring 生成器 ======
+
+;; 全局变量，用于存储最后一次生成的 docstring 信息
+(defvar my/last-docstring-info nil
+  "存储最后一次生成 docstring 的相关信息，包含缓冲区、位置和缩进。")
+
+(defun my/extract-complete-definition ()
+  "提取当前光标位置的完整函数或类定义。
+
+  功能说明：
+    从当前位置开始，提取完整的 Python 函数或类定义，包括：
+    1. 函数/类的完整签名（处理跨行定义）
+    2. 已有的函数体内容（如果存在）
+    3. 正确的缩进信息
+
+  返回值：
+    包含定义信息的属性列表：
+    - :type - 定义类型（'function' 或 'class'）
+    - :name - 函数或类的名称
+    - :signature - 完整的函数或类签名
+    - :body - 已有的函数体内容
+    - :start-pos - 定义开始位置
+    - :insert-pos - docstring 插入位置
+    - :indentation - 缩进字符串
+
+  异常说明：
+    当无法找到有效的函数或类定义时返回 nil"
+
+  (save-excursion
+    (let ((start-pos (point))
+           (definition-type nil)
+           (definition-name "")
+           (signature "")
+           (body-content "")
+           (insert-position nil)
+           (indentation ""))
+
+      ;; 步骤1：查找函数或类定义的开始位置
+      (beginning-of-line)
+      (unless (looking-at "^[[:space:]]*\\(def\\|class\\)[[:space:]]")
+        ;; 如果当前行不是定义行，向上搜索
+        (unless (re-search-backward "^[[:space:]]*\\(def\\|class\\)[[:space:]]" nil t)
+          (user-error "❌ 未找到函数或类定义")))
+
+      ;; 步骤2：确定定义类型和基本信息
+      (let ((definition-line (thing-at-point 'line t)))
+        (cond
+          ;; 函数定义
+          ((string-match "^\\([[:space:]]*\\)def[[:space:]]+\\([a-zA-Z_][a-zA-Z0-9_]*\\)" definition-line)
+            (setq definition-type 'function)
+            (setq indentation (match-string 1 definition-line))
+            (setq definition-name (match-string 2 definition-line)))
+
+          ;; 类定义
+          ((string-match "^\\([[:space:]]*\\)class[[:space:]]+\\([a-zA-Z_][a-zA-Z0-9_]*\\)" definition-line)
+            (setq definition-type 'class)
+            (setq indentation (match-string 1 definition-line))
+            (setq definition-name (match-string 2 definition-line)))
+
+          ;; 无效定义
+          (t
+            (user-error "❌ 无效的函数或类定义"))))
+
+      ;; 步骤3：提取完整的签名（处理跨行情况）
+      (let ((def-start (point))
+             (paren-count 0)
+             (found-colon nil))
+
+        ;; 查找定义的结束位置（冒号）
+        (while (and (not found-colon) (not (eobp)))
+          (let ((char (char-after)))
+            (cond
+              ;; 处理括号匹配（对于函数定义）
+              ((and (eq definition-type 'function) (eq char ?\())
+                (setq paren-count (1+ paren-count)))
+              ((and (eq definition-type 'function) (eq char ?\)))
+                (setq paren-count (1- paren-count)))
+              ;; 找到冒号且括号匹配（或类定义）
+              ((and (eq char ?:)
+                 (or (eq definition-type 'class)
+                   (= paren-count 0)))
+                (setq found-colon t))))
+          (unless found-colon
+            (forward-char 1)))
+
+        ;; 提取签名内容
+        (when found-colon
+          (setq signature (buffer-substring-no-properties def-start (1+ (point))))
+          (setq signature (string-trim signature))))
+
+      ;; 步骤4：确定 docstring 插入位置
+      (forward-line 1)
+      (setq insert-position (point))
+
+      ;; 步骤5：提取已有的函数体内容（用于上下文分析）
+      (let ((body-start (point))
+             (body-lines '())
+             (current-indent-level (length indentation))
+             (collect-lines t))
+
+        ;; 收集函数体的前几行作为上下文（最多10行）
+        (while (and collect-lines
+                 (not (eobp))
+                 (< (length body-lines) 10))
+          (let ((line (thing-at-point 'line t)))
+            (when line
+              (let ((line-indent (length (or (and (string-match "^\\([[:space:]]*\\)" line)
+                                               (match-string 1 line))
+                                           ""))))
+                ;; 检查是否还在当前定义的范围内
+                (if (and (not (string-match-p "^[[:space:]]*$" line))  ; 非空行
+                      (or (> line-indent current-indent-level)          ; 缩进更深
+                        (string-match-p "^[[:space:]]*\"\"\"" line)))   ; 或者是docstring
+                  (push (string-trim line) body-lines)
+                  ;; 如果遇到同级或更浅的缩进，停止收集
+                  (setq collect-lines nil)))))
+          (when collect-lines
+            (forward-line 1)))
+
+        ;; 组合函数体内容
+        (setq body-content (string-join (reverse body-lines) "\n")))
+
+      ;; 步骤6：返回提取结果
+      (list :type definition-type
+        :name definition-name
+        :signature signature
+        :body body-content
+        :start-pos start-pos
+        :insert-pos insert-position
+        :indentation indentation))))
+
+(defun my/build-docstring-prompt (definition-info)
+  "构建用于 Copilot Chat 的 docstring 生成提示。
+
+  参数：
+    definition-info: 由 my/extract-complete-definition 返回的定义信息
+
+  功能说明：
+    根据提取的函数或类定义信息，构建详细的提示文本，指导 Copilot
+    生成符合 Google 风格的中文 docstring。
+
+  返回值：
+    格式化的提示字符串，包含完整的生成要求和示例
+
+  生成要求：
+    1. 使用 Google 风格的 docstring 格式
+    2. 所有内容使用中文
+    3. 包含完整的参数说明、返回值和异常处理
+    4. 提供合适的使用示例"
+
+  (let ((def-type (plist-get definition-info :type))
+         (def-name (plist-get definition-info :name))
+         (signature (plist-get definition-info :signature))
+         (body (plist-get definition-info :body)))
+
+    (format
+      "请为以下 Python %s 生成详细的中文 docstring，严格使用 Google 风格格式：
+
+【%s 完整定义】
+%s
+
+【已有代码内容】
+%s
+
+【生成要求 - 必须严格遵守】
+
+1. **格式要求**：
+   - 使用三重引号（\"\"\"）包围
+   - 第一行：简洁的功能描述（一句话概括）
+   - 空行分隔各个部分
+   - 使用标准的 Google 风格标签
+
+2. **内容结构**：
+
+3. **质量要求**：
+- 所有文本使用中文
+- 参数说明要准确对应函数签名
+- 返回值类型要合理推断
+- 异常说明要覆盖常见错误情况
+- 示例代码要实用且易懂
+
+4. **特别注意**：
+- 分析函数签名，准确列出所有参数
+- 根据函数名称和代码内容推断功能
+- 提供合理的类型注解建议
+- 包含实际可运行的示例代码
+
+请直接生成 docstring 内容，不需要额外解释："
+
+   ;; 格式化参数
+   (if (eq def-type 'function) "函数" "类")
+   (if (eq def-type 'function) "函数" "类")
+   signature
+   (if (string-empty-p body) "（无已有代码内容）" body)
+   (if (eq def-type 'function) "函数" "类")
+   def-name)))
+
+(defun my/copilot-chat-available-p ()
+"检查 copilot-chat 是否可用。
+
+功能说明：
+ 检查 copilot-chat.el 包是否正确加载并且核心功能可用。
+
+返回值：
+ t: copilot-chat 完全可用
+ nil: copilot-chat 不可用或功能不完整
+
+检查项目：
+ 1. copilot-chat 包是否已加载
+ 2. 核心显示函数是否存在
+ 3. 实例管理功能是否可用
+ 4. 消息发送功能是否可用"
+
+(and
+ ;; 检查包是否已加载
+ (featurep 'copilot-chat)
+ ;; 检查核心函数是否存在
+ (fboundp 'copilot-chat-display)
+ (fboundp 'copilot-chat--current-instance)
+ (fboundp 'copilot-chat--insert-and-send-prompt)))
+
+(defun my/copilot-chat-send-message (prompt)
+"发送消息到 Copilot Chat。
+
+参数：
+ prompt: 要发送给 Copilot 的提示内容
+
+功能说明：
+ 使用 copilot-chat.el 的 API 发送指定的提示内容到 Copilot，
+ 并自动切换到聊天缓冲区以查看响应。
+
+返回值：
+ t: 消息发送成功
+ nil: 消息发送失败
+
+异常处理：
+ 当 copilot-chat 实例不可用或发送失败时，显示错误信息并返回 nil"
+
+(condition-case err
+ (progn
+   ;; 显示 copilot-chat 界面
+   (copilot-chat-display)
+
+   ;; 获取当前实例并发送消息
+   (let ((instance (copilot-chat--current-instance)))
+     (if instance
+       (progn
+         ;; 发送提示到 copilot-chat
+         (copilot-chat--insert-and-send-prompt instance prompt)
+         ;; 切换到聊天缓冲区
+         (copilot-chat-switch-to-buffer)
+         (message "✅ 提示已发送到 Copilot Chat")
+         t) ;; 返回成功
+
+       ;; 实例获取失败
+       (progn
+         (message "❌ 无法获取 copilot-chat 实例")
+         nil))))
+
+ ;; 错误处理
+ (error
+   (message "❌ 发送消息失败: %s" (error-message-string err))
+   nil)))
+
+(defun my/copilot-generate-python-docstring ()
+"生成 Python 函数或类的 docstring。
+
+功能说明：
+ 这是主要的交互式函数，用于：
+ 1. 自动检测当前位置的函数或类定义
+ 2. 提取完整的定义内容和上下文
+ 3. 构建详细的提示发送给 Copilot Chat
+ 4. 指导用户查看和插入生成的 docstring
+
+使用方法：
+ 1. 将光标放在函数或类定义行或其附近
+ 2. 执行 M-x my/copilot-generate-python-docstring
+ 3. 查看 Copilot Chat 缓冲区中的生成结果
+ 4. 使用 my/copilot-insert-last-response 插入结果
+
+支持的定义类型：
+ - Python 函数（包括跨行定义）
+ - Python 类（包括继承关系）
+ - 实例方法、类方法、静态方法
+
+异常说明：
+ ValueError: 当不在 Python 模式中时
+ RuntimeError: 当 copilot-chat 不可用时
+ LookupError: 当找不到有效的函数或类定义时"
+
+(interactive)
+
+;; 环境检查
+(unless (or (eq major-mode 'python-mode)
+         (eq major-mode 'python-ts-mode))
+ (user-error "❌ 请在 Python 文件中使用此功能"))
+
+(unless (my/copilot-chat-available-p)
+ (user-error "❌ copilot-chat 不可用，请确保已正确安装和配置"))
+
+;; 提取定义信息
+(let* ((definition-info (my/extract-complete-definition))
+       (def-type (plist-get definition-info :type))
+       (def-name (plist-get definition-info :name))
+       (insert-pos (plist-get definition-info :insert-pos))
+       (indentation (plist-get definition-info :indentation)))
+
+ ;; 构建并发送提示
+ (let ((prompt (my/build-docstring-prompt definition-info)))
+   (message "🚀 正在为 %s '%s' 生成 docstring..."
+     (if (eq def-type 'function) "函数" "类") def-name)
+
+   ;; 发送到 Copilot Chat
+   (if (my/copilot-chat-send-message prompt)
+     (progn
+       ;; 保存插入信息供后续使用
+       (setq my/last-docstring-info
+         (list :buffer (current-buffer)
+           :position insert-pos
+           :indentation indentation))
+
+       ;; 显示成功信息和使用指导
+       (message "")
+       (message "📋 ====== Docstring 生成完成 ======")
+       (message "🎯 目标：%s '%s'"
+         (if (eq def-type 'function) "函数" "类") def-name)
+       (message "💡 请查看 Copilot Chat 缓冲区中的生成结果")
+       (message "📝 插入方法：M-x my/copilot-insert-last-response 或 C-c d i")
+       (message "🔧 如需重新生成：C-c d d")
+       (message "====================================="))
+
+     ;; 发送失败
+     (user-error "❌ 无法发送提示到 Copilot Chat")))))
+
+(defun my/copilot-insert-last-response ()
+"插入最后一次 Copilot Chat 的响应内容。
+
+功能说明：
+ 从 Copilot Chat 缓冲区提取最新的响应内容，并将其插入到
+ 之前记录的位置，自动处理缩进格式。
+
+使用场景：
+ 在使用 my/copilot-generate-python-docstring 生成 docstring 后，
+ 使用此函数将生成的内容插入到正确的位置。
+
+插入处理：
+ 1. 自动提取 Copilot 的最新响应
+ 2. 处理代码块格式（去除 ```python 标记）
+ 3. 自动调整缩进以匹配目标位置
+ 4. 在正确位置插入内容
+
+异常说明：
+ RuntimeError: 当没有保存的插入信息时
+ LookupError: 当找不到 Copilot Chat 响应时
+ ValueError: 当响应内容格式不正确时"
+
+(interactive)
+
+(unless my/last-docstring-info
+ (user-error "❌ 没有待插入的 docstring 信息，请先生成 docstring"))
+
+(let ((target-buffer (plist-get my/last-docstring-info :buffer))
+      (insert-pos (plist-get my/last-docstring-info :position))
+      (indentation (plist-get my/last-docstring-info :indentation)))
+
+ ;; 检查目标缓冲区是否仍然有效
+ (unless (buffer-live-p target-buffer)
+   (user-error "❌ 目标缓冲区已不存在"))
+
+ ;; 尝试从 Copilot Chat 缓冲区提取响应
+ (let ((chat-content (my/extract-copilot-chat-response)))
+   (if chat-content
+     (with-current-buffer target-buffer
+       (save-excursion
+         (goto-char insert-pos)
+         ;; 添加适当的缩进
+         (let ((formatted-content (my/format-docstring-content chat-content indentation)))
+           (insert formatted-content)
+           (message "✅ Docstring 已成功插入"))))
+
+     (user-error "❌ 无法从 Copilot Chat 提取响应内容")))))
+
+(defun my/extract-copilot-chat-response ()
+"从 Copilot Chat 缓冲区提取最新的响应内容。
+
+功能说明：
+ 查找并提取 Copilot Chat 缓冲区中最新的助手响应，
+ 自动识别和清理代码块格式。
+
+返回值：
+ string: 提取的响应内容（已清理格式）
+ nil: 未找到有效的响应内容
+
+处理逻辑：
+ 1. 查找 Copilot Chat 相关的缓冲区
+ 2. 定位最新的助手响应
+ 3. 提取并清理内容格式
+ 4. 去除代码块标记和多余空白"
+
+(let ((chat-buffers (cl-remove-if-not
+                     (lambda (buf)
+                       (string-match-p "copilot.*chat" (buffer-name buf)))
+                     (buffer-list))))
+
+ (when chat-buffers
+   (with-current-buffer (car chat-buffers)
+     (save-excursion
+       (goto-char (point-max))
+       ;; 查找最后一个助手响应的开始位置
+       (when (re-search-backward "\\(Assistant\\|Copilot\\|```\\|\"\"\"\\)" nil t)
+         (let ((start (point))
+                (end (point-max)))
+           (when (< start end)
+             (let ((content (buffer-substring-no-properties start end)))
+               ;; 清理内容
+               (setq content (string-trim content))
+               ;; 去除代码块标记
+               (setq content (replace-regexp-in-string "^```python.*$" "" content))
+               (setq content (replace-regexp-in-string "^```.*$" "" content))
+               ;; 去除助手标识
+               (setq content (replace-regexp-in-string "^\\(Assistant\\|Copilot\\):?\\s-*" "" content))
+               ;; 最终清理
+               (string-trim content))))))))))
+
+(defun my/format-docstring-content (content indentation)
+"格式化 docstring 内容以匹配目标缩进。
+
+参数：
+ content: 要格式化的 docstring 内容
+ indentation: 目标缩进字符串
+
+功能说明：
+ 将 docstring 内容按照指定的缩进格式化，确保每一行
+ 都有正确的缩进，并在开头和结尾添加适当的换行。
+
+返回值：
+ 格式化后的 docstring 内容
+
+格式化规则：
+ 1. 在开头添加换行（如果需要）
+ 2. 为每行添加适当的缩进
+ 3. 确保 docstring 结构正确
+ 4. 在结尾添加换行"
+
+(let ((lines (split-string content "\n"))
+      (formatted-lines '()))
+
+ ;; 为每行添加缩进
+ (dolist (line lines)
+   (if (string-empty-p (string-trim line))
+     (push "" formatted-lines)  ; 空行保持空白
+     (push (concat indentation "    " line) formatted-lines)))  ; 添加函数体缩进
+
+ ;; 组合结果，添加适当的换行
+ (concat "\n" (string-join (reverse formatted-lines) "\n") "\n")))
+
+;; ====== 键绑定设置 ======
+(defun my/setup-docstring-keybindings ()
+"设置 docstring 生成相关的键绑定。
+
+功能说明：
+ 为 Python 模式设置便捷的键绑定，包括：
+ - C-c d d: 生成 docstring
+ - C-c d i: 插入最后的响应
+ - C-c d c: 显示 Copilot Chat
+
+应用模式：
+ - python-mode
+ - python-ts-mode（如果可用）"
+
+(dolist (mode-hook '(python-mode-hook python-ts-mode-hook))
+ (add-hook mode-hook
+   (lambda ()
+     ;; 主要功能键绑定
+     (local-set-key (kbd "C-c d d") 'my/copilot-generate-python-docstring)
+     (local-set-key (kbd "C-c d i") 'my/copilot-insert-last-response)
+     (local-set-key (kbd "C-c d c") 'copilot-chat-display)))))
+
+;; 设置键绑定
+(my/setup-docstring-keybindings)
+
+;; ====== 初始化完成信息 ======
+(message "✅ 优化版 Python docstring 生成器配置完成")
+(message "🎯 主要功能：")
+(message "   C-c d d - 生成 docstring（简化版，让 Copilot 处理分析）")
+(message "   C-c d i - 插入生成的 docstring")
+(message "   C-c d c - 显示 Copilot Chat")
+(message "📝 优化特点：移除复杂分析，专注于提取完整定义，让 Copilot 处理智能分析")
+
+;; ====== 实时 docstring 补全配置 ======
+
+(defun my/setup-realtime-docstring-completion ()
+  "设置实时 docstring 补全功能。
+
+  当用户在函数定义下方输入 \"\"\" 时，自动弹出 copilot 补全建议。"
+
+  ;; 使用 post-self-insert-hook 监听输入
+  (add-hook 'python-mode-hook
+    (lambda ()
+      (add-hook 'post-self-insert-hook
+        'my/check-docstring-trigger nil t)))
+
+  (add-hook 'python-ts-mode-hook
+    (lambda ()
+      (add-hook 'post-self-insert-hook
+        'my/check-docstring-trigger nil t))))
+
+(defun my/check-docstring-trigger ()
+  "检查是否应该触发 docstring 自动补全。"
+
+  ;; 只在 Python 模式下处理
+  (when (and (or (eq major-mode 'python-mode)
+               (eq major-mode 'python-ts-mode))
+          ;; 检查最近输入的字符
+          (eq last-command-event ?\"))
+
+    ;; 检查是否输入了 """
+    (let ((start (max (point-min) (- (point) 3)))
+           (end (point)))
+      (when (and (>= (- end start) 3)
+              (string= (buffer-substring-no-properties start end) "\"\"\""))
+
+        ;; 检查是否在函数定义后
+        (save-excursion
+          (forward-line -1)
+          (let ((prev-line (thing-at-point 'line t)))
+            (when (and prev-line
+                    (string-match-p "^[[:space:]]*def\\s-+" prev-line))
+
+              ;; 触发 copilot 补全
+              (message "🚀 自动触发 copilot docstring 补全...")
+              (run-with-idle-timer 0.1 nil 'my/copilot-generate-python-docstring))))))))
+
+;; 启用实时补全
+(my/setup-realtime-docstring-completion)
+
+
 (provide 'init-copilot)
 ;;; init-copilot.el ends here

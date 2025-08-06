@@ -4,6 +4,12 @@
 
 (setq current-locale-environment 'zh_CN.UTF-8)
 (setq org-timestamp-formats '("%Y-%m-%d" . "%Y-%m-%d %H:%M"))
+(setq message-log-max 20000)  ;; 增加消息日志的最大行数
+;; 禁用此功能
+(setq corfu-popupinfo--get-documentation nil)
+;; ag需要手动安装
+(use-package ag
+  :ensure nil)
 ;; -------------------------------
 ;; 配置lisp语言的缩进
 ;; -------------------------------
@@ -16,7 +22,7 @@
   (save-excursion
     (python-nav-beginning-of-defun)
     (when (re-search-forward
-            "def[[:space:]]+\\w+\\s-*(\\(.*?\\))\\s-*->\\s-*\\([^:]+\\)?:"
+            "def[[:space:]]+\\w+\\s-*(\\(.*?\\))\\s-*\\(?:->\\s-*\\([^:]+\\)\\)?\\s-*:"
             (line-end-position 5) t)
       (let* ((args-str (match-string 1))
               (return-type (string-trim (or (match-string 2) "Any")))
