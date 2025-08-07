@@ -10,6 +10,9 @@
 ;; ag需要手动安装
 (use-package ag
   :ensure nil)
+(use-package company
+  :ensure t
+  )
 ;; -------------------------------
 ;; 配置lisp语言的缩进
 ;; -------------------------------
