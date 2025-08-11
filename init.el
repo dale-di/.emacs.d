@@ -136,8 +136,8 @@ Otherwise the startup will be very slow."
 (require 'init-reader)
 
 (require 'init-dict)
-(require 'init-docker)
-(require 'init-player)
+;;(require 'init-docker)
+;;(require 'init-player)
 (require 'init-utils)
 
 ;; Programming
@@ -158,6 +158,7 @@ Otherwise the startup will be very slow."
 ;; dale
 (require 'init-env)
 (require 'init-evil)
+(require 'init-my-python)
 (require 'init-conda)
 (require 'init-projectile)
 (require 'init-css)
