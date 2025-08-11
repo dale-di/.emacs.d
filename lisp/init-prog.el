@@ -71,9 +71,9 @@
       ;; Prettify `eldoc-box' frame
       (setf (alist-get 'left-fringe eldoc-box-frame-parameters) 8
         (alist-get 'right-fringe eldoc-box-frame-parameters) 8)
-      ;; 设置最大宽度和最大行数
-      (setq eldoc-box-max-pixel-width 500)
-      (setq eldoc-box-max-lines 20)
+      ;; 设置最大宽度和最大行数 dale
+      (setq eldoc-box-max-pixel-width 500)  ; dale
+      (setq eldoc-box-max-lines 20) ; dale
       )))
 
 ;; Search tool
