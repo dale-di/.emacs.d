@@ -40,6 +40,7 @@
 (with-eval-after-load 'copilot
   ;; 设置 Copilot 自动缩进
   (advice-add #'copilot-accept-completion :after #'my/python-indent-after-completion)
+  (add-to-list 'copilot-chat-ignored-commit-files "*.org")
   ;; 如果 point 在字符串或括号内，就不显示 inline 补全
   ;; (setq copilot-disable-predicates
   ;;   (list
@@ -410,16 +411,16 @@ Refs: #123
 
 请直接生成 docstring 内容，不需要额外解释："
 
-   ;; 格式化参数
-   (if (eq def-type 'function) "函数" "类")
-   (if (eq def-type 'function) "函数" "类")
-   signature
-   (if (string-empty-p body) "（无已有代码内容）" body)
-   (if (eq def-type 'function) "函数" "类")
-   def-name)))
+      ;; 格式化参数
+      (if (eq def-type 'function) "函数" "类")
+      (if (eq def-type 'function) "函数" "类")
+      signature
+      (if (string-empty-p body) "（无已有代码内容）" body)
+      (if (eq def-type 'function) "函数" "类")
+      def-name)))
 
 (defun my/copilot-chat-available-p ()
-"检查 copilot-chat 是否可用。
+  "检查 copilot-chat 是否可用。
 
 功能说明：
  检查 copilot-chat.el 包是否正确加载并且核心功能可用。
@@ -434,16 +435,16 @@ Refs: #123
  3. 实例管理功能是否可用
  4. 消息发送功能是否可用"
 
-(and
- ;; 检查包是否已加载
- (featurep 'copilot-chat)
- ;; 检查核心函数是否存在
- (fboundp 'copilot-chat-display)
- (fboundp 'copilot-chat--current-instance)
- (fboundp 'copilot-chat--insert-and-send-prompt)))
+  (and
+    ;; 检查包是否已加载
+    (featurep 'copilot-chat)
+    ;; 检查核心函数是否存在
+    (fboundp 'copilot-chat-display)
+    (fboundp 'copilot-chat--current-instance)
+    (fboundp 'copilot-chat--insert-and-send-prompt)))
 
 (defun my/copilot-chat-send-message (prompt)
-"发送消息到 Copilot Chat。
+  "发送消息到 Copilot Chat。
 
 参数：
  prompt: 要发送给 Copilot 的提示内容
@@ -459,34 +460,34 @@ Refs: #123
 异常处理：
  当 copilot-chat 实例不可用或发送失败时，显示错误信息并返回 nil"
 
-(condition-case err
- (progn
-   ;; 显示 copilot-chat 界面
-   (copilot-chat-display)
+  (condition-case err
+    (progn
+      ;; 显示 copilot-chat 界面
+      (copilot-chat-display)
 
-   ;; 获取当前实例并发送消息
-   (let ((instance (copilot-chat--current-instance)))
-     (if instance
-       (progn
-         ;; 发送提示到 copilot-chat
-         (copilot-chat--insert-and-send-prompt instance prompt)
-         ;; 切换到聊天缓冲区
-         (copilot-chat-switch-to-buffer)
-         (message "✅ 提示已发送到 Copilot Chat")
-         t) ;; 返回成功
+      ;; 获取当前实例并发送消息
+      (let ((instance (copilot-chat--current-instance)))
+        (if instance
+          (progn
+            ;; 发送提示到 copilot-chat
+            (copilot-chat--insert-and-send-prompt instance prompt)
+            ;; 切换到聊天缓冲区
+            (copilot-chat-switch-to-buffer)
+            (message "✅ 提示已发送到 Copilot Chat")
+            t) ;; 返回成功
 
-       ;; 实例获取失败
-       (progn
-         (message "❌ 无法获取 copilot-chat 实例")
-         nil))))
+          ;; 实例获取失败
+          (progn
+            (message "❌ 无法获取 copilot-chat 实例")
+            nil))))
 
- ;; 错误处理
- (error
-   (message "❌ 发送消息失败: %s" (error-message-string err))
-   nil)))
+    ;; 错误处理
+    (error
+      (message "❌ 发送消息失败: %s" (error-message-string err))
+      nil)))
 
 (defun my/copilot-generate-python-docstring ()
-"生成 Python 函数或类的 docstring。
+  "生成 Python 函数或类的 docstring。
 
 功能说明：
  这是主要的交互式函数，用于：
@@ -511,52 +512,52 @@ Refs: #123
  RuntimeError: 当 copilot-chat 不可用时
  LookupError: 当找不到有效的函数或类定义时"
 
-(interactive)
+  (interactive)
 
-;; 环境检查
-(unless (or (eq major-mode 'python-mode)
-         (eq major-mode 'python-ts-mode))
- (user-error "❌ 请在 Python 文件中使用此功能"))
+  ;; 环境检查
+  (unless (or (eq major-mode 'python-mode)
+            (eq major-mode 'python-ts-mode))
+    (user-error "❌ 请在 Python 文件中使用此功能"))
 
-(unless (my/copilot-chat-available-p)
- (user-error "❌ copilot-chat 不可用，请确保已正确安装和配置"))
+  (unless (my/copilot-chat-available-p)
+    (user-error "❌ copilot-chat 不可用，请确保已正确安装和配置"))
 
-;; 提取定义信息
-(let* ((definition-info (my/extract-complete-definition))
-       (def-type (plist-get definition-info :type))
-       (def-name (plist-get definition-info :name))
-       (insert-pos (plist-get definition-info :insert-pos))
-       (indentation (plist-get definition-info :indentation)))
+  ;; 提取定义信息
+  (let* ((definition-info (my/extract-complete-definition))
+          (def-type (plist-get definition-info :type))
+          (def-name (plist-get definition-info :name))
+          (insert-pos (plist-get definition-info :insert-pos))
+          (indentation (plist-get definition-info :indentation)))
 
- ;; 构建并发送提示
- (let ((prompt (my/build-docstring-prompt definition-info)))
-   (message "🚀 正在为 %s '%s' 生成 docstring..."
-     (if (eq def-type 'function) "函数" "类") def-name)
+    ;; 构建并发送提示
+    (let ((prompt (my/build-docstring-prompt definition-info)))
+      (message "🚀 正在为 %s '%s' 生成 docstring..."
+        (if (eq def-type 'function) "函数" "类") def-name)
 
-   ;; 发送到 Copilot Chat
-   (if (my/copilot-chat-send-message prompt)
-     (progn
-       ;; 保存插入信息供后续使用
-       (setq my/last-docstring-info
-         (list :buffer (current-buffer)
-           :position insert-pos
-           :indentation indentation))
+      ;; 发送到 Copilot Chat
+      (if (my/copilot-chat-send-message prompt)
+        (progn
+          ;; 保存插入信息供后续使用
+          (setq my/last-docstring-info
+            (list :buffer (current-buffer)
+              :position insert-pos
+              :indentation indentation))
 
-       ;; 显示成功信息和使用指导
-       (message "")
-       (message "📋 ====== Docstring 生成完成 ======")
-       (message "🎯 目标：%s '%s'"
-         (if (eq def-type 'function) "函数" "类") def-name)
-       (message "💡 请查看 Copilot Chat 缓冲区中的生成结果")
-       (message "📝 插入方法：M-x my/copilot-insert-last-response 或 C-c d i")
-       (message "🔧 如需重新生成：C-c d d")
-       (message "====================================="))
+          ;; 显示成功信息和使用指导
+          (message "")
+          (message "📋 ====== Docstring 生成完成 ======")
+          (message "🎯 目标：%s '%s'"
+            (if (eq def-type 'function) "函数" "类") def-name)
+          (message "💡 请查看 Copilot Chat 缓冲区中的生成结果")
+          (message "📝 插入方法：M-x my/copilot-insert-last-response 或 C-c d i")
+          (message "🔧 如需重新生成：C-c d d")
+          (message "====================================="))
 
-     ;; 发送失败
-     (user-error "❌ 无法发送提示到 Copilot Chat")))))
+        ;; 发送失败
+        (user-error "❌ 无法发送提示到 Copilot Chat")))))
 
 (defun my/copilot-insert-last-response ()
-"插入最后一次 Copilot Chat 的响应内容。
+  "插入最后一次 Copilot Chat 的响应内容。
 
 功能说明：
  从 Copilot Chat 缓冲区提取最新的响应内容，并将其插入到
@@ -577,34 +578,34 @@ Refs: #123
  LookupError: 当找不到 Copilot Chat 响应时
  ValueError: 当响应内容格式不正确时"
 
-(interactive)
+  (interactive)
 
-(unless my/last-docstring-info
- (user-error "❌ 没有待插入的 docstring 信息，请先生成 docstring"))
+  (unless my/last-docstring-info
+    (user-error "❌ 没有待插入的 docstring 信息，请先生成 docstring"))
 
-(let ((target-buffer (plist-get my/last-docstring-info :buffer))
-      (insert-pos (plist-get my/last-docstring-info :position))
-      (indentation (plist-get my/last-docstring-info :indentation)))
+  (let ((target-buffer (plist-get my/last-docstring-info :buffer))
+         (insert-pos (plist-get my/last-docstring-info :position))
+         (indentation (plist-get my/last-docstring-info :indentation)))
 
- ;; 检查目标缓冲区是否仍然有效
- (unless (buffer-live-p target-buffer)
-   (user-error "❌ 目标缓冲区已不存在"))
+    ;; 检查目标缓冲区是否仍然有效
+    (unless (buffer-live-p target-buffer)
+      (user-error "❌ 目标缓冲区已不存在"))
 
- ;; 尝试从 Copilot Chat 缓冲区提取响应
- (let ((chat-content (my/extract-copilot-chat-response)))
-   (if chat-content
-     (with-current-buffer target-buffer
-       (save-excursion
-         (goto-char insert-pos)
-         ;; 添加适当的缩进
-         (let ((formatted-content (my/format-docstring-content chat-content indentation)))
-           (insert formatted-content)
-           (message "✅ Docstring 已成功插入"))))
+    ;; 尝试从 Copilot Chat 缓冲区提取响应
+    (let ((chat-content (my/extract-copilot-chat-response)))
+      (if chat-content
+        (with-current-buffer target-buffer
+          (save-excursion
+            (goto-char insert-pos)
+            ;; 添加适当的缩进
+            (let ((formatted-content (my/format-docstring-content chat-content indentation)))
+              (insert formatted-content)
+              (message "✅ Docstring 已成功插入"))))
 
-     (user-error "❌ 无法从 Copilot Chat 提取响应内容")))))
+        (user-error "❌ 无法从 Copilot Chat 提取响应内容")))))
 
 (defun my/extract-copilot-chat-response ()
-"从 Copilot Chat 缓冲区提取最新的响应内容。
+  "从 Copilot Chat 缓冲区提取最新的响应内容。
 
 功能说明：
  查找并提取 Copilot Chat 缓冲区中最新的助手响应，
@@ -620,33 +621,33 @@ Refs: #123
  3. 提取并清理内容格式
  4. 去除代码块标记和多余空白"
 
-(let ((chat-buffers (cl-remove-if-not
-                     (lambda (buf)
-                       (string-match-p "copilot.*chat" (buffer-name buf)))
-                     (buffer-list))))
+  (let ((chat-buffers (cl-remove-if-not
+                        (lambda (buf)
+                          (string-match-p "copilot.*chat" (buffer-name buf)))
+                        (buffer-list))))
 
- (when chat-buffers
-   (with-current-buffer (car chat-buffers)
-     (save-excursion
-       (goto-char (point-max))
-       ;; 查找最后一个助手响应的开始位置
-       (when (re-search-backward "\\(Assistant\\|Copilot\\|```\\|\"\"\"\\)" nil t)
-         (let ((start (point))
-                (end (point-max)))
-           (when (< start end)
-             (let ((content (buffer-substring-no-properties start end)))
-               ;; 清理内容
-               (setq content (string-trim content))
-               ;; 去除代码块标记
-               (setq content (replace-regexp-in-string "^```python.*$" "" content))
-               (setq content (replace-regexp-in-string "^```.*$" "" content))
-               ;; 去除助手标识
-               (setq content (replace-regexp-in-string "^\\(Assistant\\|Copilot\\):?\\s-*" "" content))
-               ;; 最终清理
-               (string-trim content))))))))))
+    (when chat-buffers
+      (with-current-buffer (car chat-buffers)
+        (save-excursion
+          (goto-char (point-max))
+          ;; 查找最后一个助手响应的开始位置
+          (when (re-search-backward "\\(Assistant\\|Copilot\\|```\\|\"\"\"\\)" nil t)
+            (let ((start (point))
+                   (end (point-max)))
+              (when (< start end)
+                (let ((content (buffer-substring-no-properties start end)))
+                  ;; 清理内容
+                  (setq content (string-trim content))
+                  ;; 去除代码块标记
+                  (setq content (replace-regexp-in-string "^```python.*$" "" content))
+                  (setq content (replace-regexp-in-string "^```.*$" "" content))
+                  ;; 去除助手标识
+                  (setq content (replace-regexp-in-string "^\\(Assistant\\|Copilot\\):?\\s-*" "" content))
+                  ;; 最终清理
+                  (string-trim content))))))))))
 
 (defun my/format-docstring-content (content indentation)
-"格式化 docstring 内容以匹配目标缩进。
+  "格式化 docstring 内容以匹配目标缩进。
 
 参数：
  content: 要格式化的 docstring 内容
@@ -665,21 +666,21 @@ Refs: #123
  3. 确保 docstring 结构正确
  4. 在结尾添加换行"
 
-(let ((lines (split-string content "\n"))
-      (formatted-lines '()))
+  (let ((lines (split-string content "\n"))
+         (formatted-lines '()))
 
- ;; 为每行添加缩进
- (dolist (line lines)
-   (if (string-empty-p (string-trim line))
-     (push "" formatted-lines)  ; 空行保持空白
-     (push (concat indentation "    " line) formatted-lines)))  ; 添加函数体缩进
+    ;; 为每行添加缩进
+    (dolist (line lines)
+      (if (string-empty-p (string-trim line))
+        (push "" formatted-lines)  ; 空行保持空白
+        (push (concat indentation "    " line) formatted-lines)))  ; 添加函数体缩进
 
- ;; 组合结果，添加适当的换行
- (concat "\n" (string-join (reverse formatted-lines) "\n") "\n")))
+    ;; 组合结果，添加适当的换行
+    (concat "\n" (string-join (reverse formatted-lines) "\n") "\n")))
 
 ;; ====== 键绑定设置 ======
 (defun my/setup-docstring-keybindings ()
-"设置 docstring 生成相关的键绑定。
+  "设置 docstring 生成相关的键绑定。
 
 功能说明：
  为 Python 模式设置便捷的键绑定，包括：
@@ -691,13 +692,13 @@ Refs: #123
  - python-mode
  - python-ts-mode（如果可用）"
 
-(dolist (mode-hook '(python-mode-hook python-ts-mode-hook))
- (add-hook mode-hook
-   (lambda ()
-     ;; 主要功能键绑定
-     (local-set-key (kbd "C-c d d") 'my/copilot-generate-python-docstring)
-     (local-set-key (kbd "C-c d i") 'my/copilot-insert-last-response)
-     (local-set-key (kbd "C-c d c") 'copilot-chat-display)))))
+  (dolist (mode-hook '(python-mode-hook python-ts-mode-hook))
+    (add-hook mode-hook
+      (lambda ()
+        ;; 主要功能键绑定
+        (local-set-key (kbd "C-c d d") 'my/copilot-generate-python-docstring)
+        (local-set-key (kbd "C-c d i") 'my/copilot-insert-last-response)
+        (local-set-key (kbd "C-c d c") 'copilot-chat-display)))))
 
 ;; 设置键绑定
 (my/setup-docstring-keybindings)
