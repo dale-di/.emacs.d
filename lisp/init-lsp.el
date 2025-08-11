@@ -39,7 +39,7 @@
     (use-package eglot
       :ensure t
       :hook ((prog-mode . (lambda ()
-                            (unless (derived-mode-p 'emacs-lisp-mode 'lisp-mode 'makefile-mode 'snippet-mode 'sql-mode 'json-mode)
+                            (unless (derived-mode-p 'emacs-lisp-mode 'lisp-mode 'makefile-mode 'snippet-mode 'sql-mode 'json-mode) ; dale
                               (eglot-ensure))))
               ((markdown-mode yaml-mode yaml-ts-mode) . eglot-ensure))
       :init
@@ -49,7 +49,7 @@
         eglot-send-changes-idle-time 0.5)
 
       :config
-      (define-key eglot-mode-map (kbd "C-s-r") 'eglot-rename)
+      (define-key eglot-mode-map (kbd "C-s-r") 'eglot-rename) ; dale
       )
 
     (use-package consult-eglot
@@ -585,34 +585,34 @@
     "Support LANG in org source code block."
     (cl-check-type lang string)
     (let* ((edit-pre (intern (format "org-babel-edit-prep:%s" lang)))
-           (intern-pre (intern (format "lsp--%s" (symbol-name edit-pre)))))
+            (intern-pre (intern (format "lsp--%s" (symbol-name edit-pre)))))
       `(progn
          (defun ,intern-pre (info)
            (setq buffer-file-name (or (->> info caddr (alist-get :file))
-                                      "org-src-babel.tmp"))
+                                    "org-src-babel.tmp"))
            (pcase centaur-lsp
              ('eglot
-              (when (fboundp 'eglot-ensure)
-                (eglot-ensure)))
+               (when (fboundp 'eglot-ensure)
+                 (eglot-ensure)))
              ('lsp-mode
-              (when (fboundp 'lsp-deferred)
-                ;; Avoid headerline conflicts
-                (setq-local lsp-headerline-breadcrumb-enable nil)
-                (lsp-deferred)))
+               (when (fboundp 'lsp-deferred)
+                 ;; Avoid headerline conflicts
+                 (setq-local lsp-headerline-breadcrumb-enable nil)
+                 (lsp-deferred)))
              (_
-              (user-error "LSP:: invalid `centaur-lsp' type"))))
+               (user-error "LSP:: invalid `centaur-lsp' type"))))
          (put ',intern-pre 'function-documentation
-              (format "Enable `%s' in the buffer of org source block (%s)."
-                      centaur-lsp (upcase ,lang)))
+           (format "Enable `%s' in the buffer of org source block (%s)."
+             centaur-lsp (upcase ,lang)))
 
          (if (fboundp ',edit-pre)
-             (advice-add ',edit-pre :after ',intern-pre)
+           (advice-add ',edit-pre :after ',intern-pre)
            (progn
              (defun ,edit-pre (info)
                (,intern-pre info))
              (put ',edit-pre 'function-documentation
-                  (format "Prepare local buffer environment for org source block (%s)."
-                          (upcase ,lang))))))))
+               (format "Prepare local buffer environment for org source block (%s)."
+                 (upcase ,lang))))))))
 
   (defconst org-babel-lang-list
     '("go" "python" "ipython" "ruby" "js" "css" "sass" "c" "rust" "java" "cpp" "c++" "shell")
