@@ -138,7 +138,7 @@ prepended to the element after the #+HEADER: tag." ;; 扩展 Org 模板。
     `(("i" "Idea" entry (file ,(concat org-directory "/idea.org"))
         "* %^{Title} %?\n%U\n%a\n") ;; 想法模板。
        ("t" "Todo" entry (file ,(concat org-directory "/gtd.org"))
-         "* TODO %^{任务标题}\n  SCHEDULED: %^t\n  :PROPERTIES:\n  :CREATED: %U\n  :CLOCKSUM: 0:00\n  :END:\n  - 任务描述...\n  %?" :clock-in t :clock-resume t) ;; 待办事项模板，带时钟记录。
+         "* TODO %^{任务标题}\n  SCHEDULED: %^t\n  :PROPERTIES:\n  :CREATED: %U\n  :CLOCKSUM: 0:00\n  :END:\n  - 任务描述...\n  %?" :clock-in t :clock-resume t) ;; 待办事项模板，带时钟记录。dale
        ("n" "Note" entry (file ,(concat org-directory "/note.org"))
          "* %? :NOTE:\n%U\n%a\n" :clock-in t :clock-resume t) ;; 笔记模板，带时钟记录。
        ("j" "Journal" entry (file+olp+datetree
