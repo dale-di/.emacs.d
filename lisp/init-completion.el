@@ -33,14 +33,14 @@
 (eval-when-compile
   (require 'init-const))
 
-;; Optionally use the `orderless' completion style.
+;;; orderless - 一种更灵活的补全匹配风格，可以无序匹配输入的单词
 (use-package orderless
   :custom
   (completion-styles '(orderless basic))
   (completion-category-overrides '((file (styles basic partial-completion))))
   (orderless-component-separator #'orderless-escapable-split-on-space))
 
-;; Support Pinyin
+;;; pinyinlib - 拼音库，配合 orderless 实现中文拼音模糊搜索
 (use-package pinyinlib
   :after orderless
   :autoload pinyinlib-build-regexp-string
@@ -50,6 +50,7 @@
     (orderless-regexp (pinyinlib-build-regexp-string str)))
   (add-to-list 'orderless-matching-styles 'orderless-regexp-pinyin))
 
+;;; vertico - 一个简约、高性能的垂直补全前端 UI
 (use-package vertico
   :custom (vertico-count 15)
   :bind (:map vertico-map
@@ -59,6 +60,7 @@
   :hook ((after-init . vertico-mode)
           (rfn-eshadow-update-overlay . vertico-directory-tidy)))
 
+;;; vertico-posframe - 使用 posframe 来显示 Vertico 补全菜单，使其悬浮在窗口中央
 (use-package vertico-posframe
   :hook (vertico-mode . vertico-posframe-mode)
   :init (setq vertico-posframe-poshandler
@@ -67,13 +69,16 @@
           '((left-fringe  . 8)
              (right-fringe . 8))))
 
+;;; nerd-icons-completion - 为 Vertico 和 Corfu 等补全框架添加 nerd-icons 图标支持
 (use-package nerd-icons-completion
   :when (icons-displayable-p)
   :hook (vertico-mode . nerd-icons-completion-mode))
 
+;;; marginalia - 在补全项旁边显示丰富的注解信息，如文件类型、函数签名等
 (use-package marginalia
   :hook (after-init . marginalia-mode))
 
+;;; consult - 提供了一系列基于 minibuffer 的增强搜索和导航命令
 (use-package consult
   :bind (;; C-c bindings in `mode-specific-map'
           ("C-c M-x" . consult-mode-command)
@@ -191,7 +196,7 @@ value of the selected COLOR."
     (sort (mapcar #'downcase (mapcar #'car shr-color-html-colors-alist)) #'string-lessp))
 
   (defun consult-colors-web (color)
-    "Show a list of all CSS colors.\
+    "Show a list of all CSS colors.
 
 You can insert the name (default), or insert or kill the hexadecimal or RGB
 value of the selected COLOR."
@@ -226,12 +231,15 @@ value of the selected COLOR."
   ;; You may want to use `embark-prefix-help-command' or which-key instead.
   (define-key consult-narrow-map (vconcat consult-narrow-key "?") #'consult-narrow-help))
 
-(use-package consult-flyspell
-  :bind ("M-g s" . consult-flyspell))
+;;; consult-flyspell - 集成 flyspell，方便地查看和修正拼写错误
+;; (use-package consult-flyspell
+;; :bind ("M-g s" . consult-flyspell))
 
+;;; consult-yasnippet - 集成 yasnippet，提供搜索和插入代码片段的功能
 (use-package consult-yasnippet
   :bind ("M-g y" . consult-yasnippet))
 
+;;; embark - 提供上下文相关的操作菜单 ("Act")，可以对补全项执行多种操作
 (use-package embark
   :bind (("s-."   . embark-act)
           ("C-s-." . embark-act)
@@ -297,12 +305,13 @@ targets."
     (advice-add #'embark-completing-read-prompter
       :around #'embark-hide-which-key-indicator)))
 
+;;; embark-consult - 集成 Embark 和 Consult，提供更好的协同工作体验
 (use-package embark-consult
   :bind (:map minibuffer-mode-map
           ("C-c C-o" . embark-export))
   :hook (embark-collect-mode . consult-preview-at-point-mode))
 
-;; Auto completion
+;;; corfu - 一个在光标处 (at point) 弹出补全建议的 UI 框架
 (use-package corfu
   :autoload corfu-quit consult-completion-in-region
   :functions persistent-scratch-save corfu-move-to-minibuffer
@@ -343,11 +352,12 @@ targets."
   (add-to-list 'corfu-continue-commands #'corfu-move-to-minibuffer)
   )
 
+;;; corfu-terminal - Corfu 在终端环境下的后端
 (unless (display-graphic-p)
   (use-package corfu-terminal
     :hook (global-corfu-mode . corfu-terminal-mode)))
 
-;; A few more useful configurations...
+;;; emacs - 对 Emacs 内置补全功能的微调
 (use-package emacs
   :custom
   ;; TAB cycle if there are only few candidates
@@ -366,18 +376,19 @@ targets."
   ;; setting is useful beyond Corfu.
   (read-extended-command-predicate #'command-completion-default-include-p))
 
+;;; nerd-icons-corfu - 为 Corfu 补全界面添加 nerd-icons 图标
 (use-package nerd-icons-corfu
   :after corfu
   :init (add-to-list 'corfu-margin-formatters #'nerd-icons-corfu-formatter))
 
-;; Add extensions
+;;; cape - (Completion At Point Extensions) 为 Corfu 提供更多的补全后端 (补全源)
 (use-package cape
   :init
   ;; (add-to-list 'completion-at-point-functions #'cape-dabbrev)
   (add-to-list 'completion-at-point-functions #'cape-file)
   (add-to-list 'completion-at-point-functions #'cape-elisp-block)
   (add-to-list 'completion-at-point-functions #'cape-keyword)
-  ;; (add-to-list 'completion-at-point-functions #'cape-abbrev)
+  (add-to-list 'completion-at-point-functions #'cape-abbrev)
 
   (advice-add 'eglot-completion-at-point :around #'cape-wrap-buster)
   (advice-add 'eglot-completion-at-point :around #'cape-wrap-nonexclusive)

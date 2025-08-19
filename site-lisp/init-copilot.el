@@ -40,7 +40,7 @@
 (with-eval-after-load 'copilot
   ;; 设置 Copilot 自动缩进
   (advice-add #'copilot-accept-completion :after #'my/python-indent-after-completion)
-  (add-to-list 'copilot-chat-ignored-commit-files "*.org")
+  ;;(add-to-list 'copilot-chat-ignored-commit-files "*.org")
   ;; 如果 point 在字符串或括号内，就不显示 inline 补全
   ;; (setq copilot-disable-predicates
   ;;   (list
@@ -317,30 +317,23 @@ Refs: #123
       (setq insert-position (point))
 
       ;; 步骤5：提取已有的函数体内容（用于上下文分析）
-      (let ((body-start (point))
-             (body-lines '())
+      (let ((body-lines '())
              (current-indent-level (length indentation))
              (collect-lines t))
-
-        ;; 收集函数体的前几行作为上下文（最多10行）
-        (while (and collect-lines
-                 (not (eobp))
-                 (< (length body-lines) 10))
+        ;; 逐行收集，直到遇到缩进层级小于等于当前定义缩进
+        (while (and collect-lines (not (eobp)) (< (length body-lines) 1000))
           (let ((line (thing-at-point 'line t)))
-            (when line
-              (let ((line-indent (length (or (and (string-match "^\\([[:space:]]*\\)" line)
-                                               (match-string 1 line))
-                                           ""))))
-                ;; 检查是否还在当前定义的范围内
-                (if (and (not (string-match-p "^[[:space:]]*$" line))  ; 非空行
-                      (or (> line-indent current-indent-level)          ; 缩进更深
-                        (string-match-p "^[[:space:]]*\"\"\"" line)))   ; 或者是docstring
-                  (push (string-trim line) body-lines)
-                  ;; 如果遇到同级或更浅的缩进，停止收集
-                  (setq collect-lines nil)))))
+            (if line
+              (let ((line-indent (length (progn
+                                           (string-match "^\\([[:space:]]*\\)" line)
+                                           (or (match-string 1 line) "")))))
+                ;; 只要缩进更深，就收集，无论是否是空行
+                (if (> line-indent current-indent-level)
+                  (push (string-remove-suffix "\n" line) body-lines)
+                  (setq collect-lines nil)))
+              (setq collect-lines nil)))
           (when collect-lines
             (forward-line 1)))
-
         ;; 组合函数体内容
         (setq body-content (string-join (reverse body-lines) "\n")))
 
@@ -604,8 +597,7 @@ Refs: #123
 
         (user-error "❌ 无法从 Copilot Chat 提取响应内容")))))
 
-(defun my/extract-copilot-chat-response ()
-  "从 Copilot Chat 缓冲区提取最新的响应内容。
+(defun my/extract-copilot-chat-response () "从 Copilot Chat 缓冲区提取最新的响应内容（健壮版 v3）。
 
 功能说明：
  查找并提取 Copilot Chat 缓冲区中最新的助手响应，
@@ -616,35 +608,33 @@ Refs: #123
  nil: 未找到有效的响应内容
 
 处理逻辑：
- 1. 查找 Copilot Chat 相关的缓冲区
- 2. 定位最新的助手响应
- 3. 提取并清理内容格式
- 4. 去除代码块标记和多余空白"
-
-  (let ((chat-buffers (cl-remove-if-not
-                        (lambda (buf)
-                          (string-match-p "copilot.*chat" (buffer-name buf)))
-                        (buffer-list))))
-
-    (when chat-buffers
-      (with-current-buffer (car chat-buffers)
+ 1. 动态查找名为 *Copilot Chat [...] 的缓冲区。
+ 2. 定位到最后一个 'Assistant:' 或 'Copilot:' 标记。
+ 3. 从标记后提取所有内容。
+ 4. 精确去除包裹代码块的 ```python 和 ``` 标记。"
+  (let ((chat-buffer (car (cl-remove-if-not
+                            (lambda (buf)
+                              (string-match-p "^\*Copilot Chat \[.*\]\*$" (buffer-name buf)))
+                            (buffer-list)))))
+    (when (buffer-live-p chat-buffer)
+      (with-current-buffer chat-buffer
         (save-excursion
           (goto-char (point-max))
-          ;; 查找最后一个助手响应的开始位置
-          (when (re-search-backward "\\(Assistant\\|Copilot\\|```\\|\"\"\"\\)" nil t)
-            (let ((start (point))
-                   (end (point-max)))
-              (when (< start end)
-                (let ((content (buffer-substring-no-properties start end)))
-                  ;; 清理内容
-                  (setq content (string-trim content))
-                  ;; 去除代码块标记
-                  (setq content (replace-regexp-in-string "^```python.*$" "" content))
-                  (setq content (replace-regexp-in-string "^```.*$" "" content))
-                  ;; 去除助手标识
-                  (setq content (replace-regexp-in-string "^\\(Assistant\\|Copilot\\):?\\s-*" "" content))
-                  ;; 最终清理
-                  (string-trim content))))))))))
+          ;; 使用更可靠的标记来查找最后一个助手的响应
+          (when (re-search-backward ":copilot:$" nil t)
+            (end-of-line) ;; 移动到 "Assistant:" 行的末尾
+            (forward-char 1) ;; 越过换行符
+            (let* ((start (point))
+                    (end (point-max))
+                    (content (buffer-substring-no-properties start end)))
+              ;; 清理内容，去除包裹的代码块标记
+              (setq content (string-trim content))
+              (when (string-prefix-p "```" content)
+                (setq content (replace-regexp-in-string "^```[a-zA-Z]*\n" "" content)))
+              (when (string-suffix-p "```" content)
+                (setq content (replace-regexp-in-string "\n```$" "" content)))
+              (string-trim content))))))))
+
 
 (defun my/format-docstring-content (content indentation)
   "格式化 docstring 内容以匹配目标缩进。
