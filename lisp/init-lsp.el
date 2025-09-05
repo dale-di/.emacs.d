@@ -50,6 +50,15 @@
 
       :config
       (define-key eglot-mode-map (kbd "C-s-r") 'eglot-rename) ; dale
+      ;; 配置 eldoc 显示
+      (setq eldoc-echo-area-use-multiline-p t
+        eldoc-echo-area-display-truncation-message nil) ; dale
+      ;; 配置 eldoc 以更好地显示文档
+      (add-hook 'eglot-managed-mode-hook
+        (lambda ()
+          (eldoc-mode 1)
+          (setq-local eldoc-documentation-strategy
+            'eldoc-documentation-compose-eagerly))) ; dale
       )
 
     (use-package consult-eglot

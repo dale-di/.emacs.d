@@ -6,7 +6,7 @@
 (setq org-timestamp-formats '("%Y-%m-%d" . "%Y-%m-%d %H:%M"))
 (setq message-log-max 20000)  ;; 增加消息日志的最大行数
 ;; 禁用此功能
-(setq corfu-popupinfo--get-documentation nil)
+;; (setq corfu-popupinfo--get-documentation nil)
 ;; ag需要手动安装
 (use-package ag
   :ensure nil)

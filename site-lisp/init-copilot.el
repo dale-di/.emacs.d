@@ -220,6 +220,8 @@ Refs: #123
 ;; ====== copilot-chat Python docstring 自动补全配置 ======
 (use-package copilot-chat
   :after copilot
+  :config
+  (add-to-list 'copilot-chat-ignored-commit-files "*.org" t)
   )
 
 ;; ====== 简化版 Python docstring 生成器 ======

@@ -321,6 +321,7 @@ targets."
   (corfu-count 12)
   (corfu-preview-current nil)
   (corfu-on-exact-match nil)
+  (corfu-popupinfo-mode nil)
   (corfu-auto-delay 0.2)
   (corfu-popupinfo-delay '(0.4 . 0.2))
   (global-corfu-modes '((not erc-mode
